@@ -1,0 +1,285 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless File Utility (Merge PDFs, Images to PDF, Compress Images)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues:
+      - dev
+      - staging
+      - prod
+    Description: Deployment environment name
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Architectures:
+      - arm64
+    Tracing: Active
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # Storage S3 Bucket (uploads/ and outputs/, 24h lifecycle expiration)
+  # ---------------------------------------------------------------------------
+  StorageBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'file-utility-storage-${Environment}-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireUploadsAfter1Day
+            Status: Enabled
+            Prefix: uploads/
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+          - Id: ExpireOutputsAfter1Day
+            Status: Enabled
+            Prefix: outputs/
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - '*'
+            AllowedMethods:
+              - PUT
+              - GET
+              - HEAD
+            AllowedOrigins:
+              - !Sub 'https://${FrontendDistribution.DomainName}'
+              - 'http://localhost:5173'
+              - 'http://localhost:4173'
+              - 'http://localhost:3000'
+            ExposedHeaders:
+              - ETag
+              - Content-Length
+              - Content-Type
+            MaxAge: 3600
+
+  # ---------------------------------------------------------------------------
+  # Frontend S3 Bucket + CloudFront OAC Distribution
+  # ---------------------------------------------------------------------------
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'file-utility-frontend-${Environment}-${AWS::AccountId}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+  FrontendOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-frontend-oac'
+        Description: Origin Access Control for Frontend S3 Bucket
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub 'Serverless File Utility Frontend (${Environment})'
+        DefaultRootObject: index.html
+        PriceClass: PriceClass_200
+        HttpVersion: http2and3
+        Origins:
+          - Id: FrontendS3Origin
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: FrontendS3Origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          # AWS Managed CachingOptimized policy
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 60
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 60
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontServicePrincipalReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${FrontendBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}'
+
+  # ---------------------------------------------------------------------------
+  # HTTP API Gateway
+  # ---------------------------------------------------------------------------
+  FileUtilityApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub 'https://${FrontendDistribution.DomainName}'
+          - 'http://localhost:5173'
+          - 'http://localhost:4173'
+          - 'http://localhost:3000'
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+        MaxAge: 3600
+
+  # ---------------------------------------------------------------------------
+  # API Lambda (Presigned URL init & job status polling)
+  # ---------------------------------------------------------------------------
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'file-utility-api-${Environment}'
+      CodeUri: ../backend/api/dist
+      Handler: handler.handler
+      MemorySize: 256
+      Timeout: 30
+      Environment:
+        Variables:
+          BUCKET_NAME: !Sub 'file-utility-storage-${Environment}-${AWS::AccountId}'
+      Policies:
+        - Statement:
+            - Sid: AllowPresignedUploads
+              Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub 'arn:aws:s3:::file-utility-storage-${Environment}-${AWS::AccountId}/uploads/*'
+            - Sid: AllowReadOutputs
+              Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:HeadObject
+              Resource: !Sub 'arn:aws:s3:::file-utility-storage-${Environment}-${AWS::AccountId}/outputs/*'
+            - Sid: AllowListOutputsPrefix
+              Effect: Allow
+              Action:
+                - s3:ListBucket
+              Resource: !Sub 'arn:aws:s3:::file-utility-storage-${Environment}-${AWS::AccountId}'
+              Condition:
+                StringLike:
+                  s3:prefix:
+                    - 'outputs/*'
+      Events:
+        InitJob:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FileUtilityApi
+            Path: /api/jobs/init
+            Method: POST
+        GetJobStatus:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref FileUtilityApi
+            Path: /api/jobs/{jobId}
+            Method: GET
+
+  # ---------------------------------------------------------------------------
+  # Worker Lambda (Triggered by uploads/*/manifest.json)
+  # ---------------------------------------------------------------------------
+  WorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'file-utility-worker-${Environment}'
+      CodeUri: ../backend/worker/dist
+      Handler: handler.handler
+      MemorySize: 2048
+      Timeout: 180
+      EphemeralStorage:
+        Size: 1024
+      Environment:
+        Variables:
+          BUCKET_NAME: !Sub 'file-utility-storage-${Environment}-${AWS::AccountId}'
+      Policies:
+        - Statement:
+            - Sid: ReadUploadsOnly
+              Effect: Allow
+              Action:
+                - s3:GetObject
+              Resource: !Sub 'arn:aws:s3:::file-utility-storage-${Environment}-${AWS::AccountId}/uploads/*'
+            - Sid: WriteOutputsOnly
+              Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub 'arn:aws:s3:::file-utility-storage-${Environment}-${AWS::AccountId}/outputs/*'
+      Events:
+        ManifestUploaded:
+          Type: S3
+          Properties:
+            Bucket: !Ref StorageBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: uploads/
+                  - Name: suffix
+                    Value: manifest.json
+
+Outputs:
+  FrontendURL:
+    Description: CloudFront HTTPS URL for the frontend web app
+    Value: !Sub 'https://${FrontendDistribution.DomainName}'
+  ApiEndpoint:
+    Description: HTTP API Gateway base URL
+    Value: !Sub 'https://${FileUtilityApi}.execute-api.${AWS::Region}.amazonaws.com'
+  FrontendBucketName:
+    Description: S3 bucket hosting frontend static assets
+    Value: !Ref FrontendBucket
+  FrontendDistributionId:
+    Description: CloudFront Distribution ID for cache invalidation
+    Value: !Ref FrontendDistribution
+  StorageBucketName:
+    Description: S3 bucket storing temporary uploads and processed outputs
+    Value: !Ref StorageBucket
