@@ -1,0 +1,57 @@
+# Implementation Tasks
+
+## Phase 1: Project Scaffolding & Infrastructure (`infra/`)
+- [x] Initialize monorepo structure (`frontend/`, `backend/api/`, `backend/worker/`, `infra/`, `.github/workflows/`).
+- [x] Configure TypeScript (`tsconfig.base.json` + per-workspace configs) and shared types (`types/job.ts`) for API payloads and `manifest.json`.
+- [x] Finalize `infra/template.yaml` (AWS SAM) with:
+  - [x] Storage S3 bucket with CORS (CloudFront origin + localhost) and 24-hour lifecycle expiration.
+  - [x] Frontend S3 bucket + CloudFront distribution with Origin Access Control (OAC).
+  - [x] HTTP API Gateway + API Lambda (`nodejs20.x`, `arm64`, 256 MB RAM, `.zip` package).
+  - [x] Worker Lambda (`nodejs20.x`, `arm64`, 2048 MB RAM, `.zip` package) + S3 event notification (`prefix: uploads/`, `suffix: manifest.json`).
+  - [x] Stack outputs for `FrontendURL`, `ApiEndpoint`, `FrontendBucketName`, `FrontendDistributionId`, and `StorageBucketName`.
+
+## Phase 2: AWS & GitHub Actions CI/CD Setup (`.github/workflows/deploy.yml`)
+- [ ] Configure AWS IAM OIDC Identity Provider (`githubusercontent.com`) for passwordless GitHub authentication. *(See `infra/OIDC_SETUP.md`.)*
+- [ ] Create IAM Deploy Role trusting the GitHub repository (`main` branch) with permissions for CloudFormation, S3, Lambda, API Gateway, CloudFront, and IAM. *(See `infra/OIDC_SETUP.md`.)*
+- [ ] Add `AWS_DEPLOY_ROLE_ARN` to GitHub Repository Secrets.
+- [x] Create `.github/workflows/deploy.yml` to run on push to `main`:
+  - [x] Install dependencies and build `backend/api` and `backend/worker` (installing `sharp` with `--cpu=arm64 --os=linux`).
+  - [x] Run `sam build` and `sam deploy --resolve-s3 --no-confirm-changeset`.
+  - [x] Extract `ApiEndpoint`, `FrontendBucketName`, and `FrontendDistributionId` from CloudFormation outputs.
+  - [x] Build `frontend/` with `VITE_API_URL` injected, run `aws s3 sync`, and create a CloudFront invalidation (`/*`).
+
+## Phase 3: API Lambda (`backend/api/`)
+- [x] Implement `POST /api/jobs/init`:
+  - [x] Validate operation type, file count, file sizes, and MIME types.
+  - [x] Generate UUID `jobId` and sanitize filenames.
+  - [x] Generate 10-minute presigned `PUT` URLs for input files and `manifest.json`.
+- [x] Implement `GET /api/jobs/{jobId}`:
+  - [x] Check for `outputs/{jobId}/error.json` -> return `FAILED` with error message.
+  - [x] Check for `outputs/{jobId}/result.*` -> generate 15-minute presigned `GET` URL with download filename header and return `COMPLETED`.
+  - [x] Otherwise return `PROCESSING`.
+
+## Phase 4: Worker Lambda (`backend/worker/`)
+- [x] Build S3 event parser to fetch and validate `uploads/{jobId}/manifest.json`.
+- [x] Create `/tmp/{jobId}` workspace utility with guaranteed `fs.rm(..., { recursive: true, force: true })` cleanup in a `finally` block.
+- [x] Implement **`merge-pdf`** handler using `pdf-lib` (`PDFDocument.create()` + `copyPages` in manifest order).
+- [x] Implement **`images-to-pdf`** handler using `pdf-lib` (`embedJpg` / `embedPng`; convert WebP inputs to PNG via `sharp` first).
+- [x] Implement **`compress-image`** handler using `sharp` (apply `quality` option; package multiple compressed outputs into a `.zip` via `archiver` or return a single file).
+- [x] Wrap execution in `try/catch` to write structured failure details to `outputs/{jobId}/error.json` on unexpected errors.
+
+## Phase 5: Frontend UI (`frontend/`)
+- [x] Create an attractive and user-friendly UI (showcase the purpose through animations).
+- [x] Create a Terms & Policy page (`#/terms`).
+- [x] Build tool selector UI (`Merge PDFs`, `Images to PDF`, `Compress Images`).
+- [x] Build drag-and-drop file uploader with client-side size/type validation and drag-to-reorder list (for PDF merging & page ordering).
+- [x] Add compression quality slider (`10–100`) and output format selector when `Compress Images` is selected.
+- [x] Implement upload orchestrator:
+  - [x] Call `POST /api/jobs/init`.
+  - [x] Upload all files concurrently via `PUT` to their presigned URLs with progress tracking.
+  - [x] Upload `manifest.json` last to trigger processing.
+- [x] Implement polling loop (`GET /api/jobs/{jobId}` every 1.5s with max 5 minute timeout) and trigger automatic download on `COMPLETED`.
+
+## Phase 6: Verification & Hardening
+- [ ] Push to `main` and verify end-to-end GitHub Actions deployment and CloudFront cache invalidation.
+- [ ] Test edge cases: password-protected/corrupt PDFs, oversized files, 10-file image batch, and WebP-to-PDF conversion.
+- [ ] Verify `/tmp` cleanup across consecutive warm Lambda invocations.
+- [ ] Confirm S3 lifecycle rule deletes test artifacts after 24 hours.
