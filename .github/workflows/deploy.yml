@@ -86,10 +86,6 @@ jobs:
             --stack-name "${{ env.STACK_NAME }}" \
             --query "Stacks[0].Outputs[?OutputKey=='FrontendBucketName'].OutputValue" \
             --output text)
-          DISTRIBUTION_ID=$(aws cloudformation describe-stacks \
-            --stack-name "${{ env.STACK_NAME }}" \
-            --query "Stacks[0].Outputs[?OutputKey=='FrontendDistributionId'].OutputValue" \
-            --output text)
           FRONTEND_URL=$(aws cloudformation describe-stacks \
             --stack-name "${{ env.STACK_NAME }}" \
             --query "Stacks[0].Outputs[?OutputKey=='FrontendURL'].OutputValue" \
@@ -97,7 +93,6 @@ jobs:
 
           echo "api_endpoint=${API_ENDPOINT}" >> "$GITHUB_OUTPUT"
           echo "frontend_bucket=${FRONTEND_BUCKET}" >> "$GITHUB_OUTPUT"
-          echo "distribution_id=${DISTRIBUTION_ID}" >> "$GITHUB_OUTPUT"
           echo "frontend_url=${FRONTEND_URL}" >> "$GITHUB_OUTPUT"
 
       - name: Build frontend with API endpoint
@@ -114,12 +109,6 @@ jobs:
           aws s3 cp frontend/dist/index.html "s3://${{ steps.outputs.outputs.frontend_bucket }}/index.html" \
             --cache-control "no-cache,no-store,must-revalidate" \
             --content-type "text/html"
-
-      - name: Invalidate CloudFront cache
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id "${{ steps.outputs.outputs.distribution_id }}" \
-            --paths "/*"
 
       - name: Deployment summary
         run: |
