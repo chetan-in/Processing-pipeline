@@ -1,0 +1,132 @@
+name: Deploy Serverless File Utility
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  STACK_NAME: file-utility-prod
+  ENVIRONMENT: prod
+
+jobs:
+  deploy:
+    name: Build & Deploy (Backend + Frontend)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup AWS SAM CLI
+        uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Install workspace dependencies
+        run: npm ci
+
+      - name: Install sharp for Linux arm64 (Lambda Graviton2)
+        working-directory: backend/worker
+        run: |
+          npm install --no-save --os=linux --cpu=arm64 --libc=glibc sharp
+
+      - name: Typecheck all workspaces
+        run: npm run typecheck
+
+      - name: Build backend API Lambda
+        run: npm run build:api
+
+      - name: Build backend Worker Lambda (with Linux arm64 sharp)
+        run: npm run build:worker
+
+      - name: Package Lambda dependencies into dist/
+        run: |
+          mkdir -p backend/worker/dist/node_modules
+          cp -r backend/worker/node_modules/sharp backend/worker/dist/node_modules/
+          if [ -d backend/worker/node_modules/@img ]; then
+            cp -r backend/worker/node_modules/@img backend/worker/dist/node_modules/
+          fi
+
+      - name: Build SAM application
+        run: sam build --template-file infra/template.yaml
+
+      - name: Deploy SAM stack
+        run: |
+          sam deploy \
+            --stack-name "${{ env.STACK_NAME }}" \
+            --region "${{ env.AWS_REGION }}" \
+            --capabilities CAPABILITY_IAM \
+            --resolve-s3 \
+            --no-confirm-changeset \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides "Environment=${{ env.ENVIRONMENT }}"
+
+      - name: Fetch CloudFormation stack outputs
+        id: outputs
+        run: |
+          API_ENDPOINT=$(aws cloudformation describe-stacks \
+            --stack-name "${{ env.STACK_NAME }}" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiEndpoint'].OutputValue" \
+            --output text)
+          FRONTEND_BUCKET=$(aws cloudformation describe-stacks \
+            --stack-name "${{ env.STACK_NAME }}" \
+            --query "Stacks[0].Outputs[?OutputKey=='FrontendBucketName'].OutputValue" \
+            --output text)
+          DISTRIBUTION_ID=$(aws cloudformation describe-stacks \
+            --stack-name "${{ env.STACK_NAME }}" \
+            --query "Stacks[0].Outputs[?OutputKey=='FrontendDistributionId'].OutputValue" \
+            --output text)
+          FRONTEND_URL=$(aws cloudformation describe-stacks \
+            --stack-name "${{ env.STACK_NAME }}" \
+            --query "Stacks[0].Outputs[?OutputKey=='FrontendURL'].OutputValue" \
+            --output text)
+
+          echo "api_endpoint=${API_ENDPOINT}" >> "$GITHUB_OUTPUT"
+          echo "frontend_bucket=${FRONTEND_BUCKET}" >> "$GITHUB_OUTPUT"
+          echo "distribution_id=${DISTRIBUTION_ID}" >> "$GITHUB_OUTPUT"
+          echo "frontend_url=${FRONTEND_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Build frontend with API endpoint
+        env:
+          VITE_API_URL: ${{ steps.outputs.outputs.api_endpoint }}
+        run: npm run build:frontend
+
+      - name: Upload frontend assets to S3
+        run: |
+          aws s3 sync frontend/dist "s3://${{ steps.outputs.outputs.frontend_bucket }}" \
+            --delete \
+            --cache-control "public,max-age=31536000,immutable" \
+            --exclude "index.html"
+          aws s3 cp frontend/dist/index.html "s3://${{ steps.outputs.outputs.frontend_bucket }}/index.html" \
+            --cache-control "no-cache,no-store,must-revalidate" \
+            --content-type "text/html"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ steps.outputs.outputs.distribution_id }}" \
+            --paths "/*"
+
+      - name: Deployment summary
+        run: |
+          echo "Frontend URL: ${{ steps.outputs.outputs.frontend_url }}"
+          echo "API Endpoint: ${{ steps.outputs.outputs.api_endpoint }}"
