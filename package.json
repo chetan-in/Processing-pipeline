@@ -1,0 +1,22 @@
+{
+  "name": "serverless-file-utility",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stateless serverless PDF & image utility built on AWS Lambda, S3, API Gateway, and CloudFront",
+  "workspaces": [
+    "backend/api",
+    "backend/worker",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "build:api": "npm run build --workspace=backend/api",
+    "build:worker": "npm run build --workspace=backend/worker",
+    "build:frontend": "npm run build --workspace=frontend",
+    "typecheck": "npm run typecheck --workspaces",
+    "dev:frontend": "npm run dev --workspace=frontend"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
