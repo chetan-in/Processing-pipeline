@@ -24,7 +24,10 @@ import {
   validateInitJobRequest,
 } from './validation';
 
-const s3 = new S3Client({});
+const s3 = new S3Client({
+  requestChecksumCalculation: 'WHEN_REQUIRED',
+  responseChecksumValidation: 'WHEN_REQUIRED',
+});
 
 function getBucketName(): string {
   const bucket = process.env.BUCKET_NAME;

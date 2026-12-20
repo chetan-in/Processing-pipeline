@@ -11,14 +11,14 @@
   - [x] Stack outputs for `FrontendURL`, `ApiEndpoint`, `FrontendBucketName`, `FrontendDistributionId`, and `StorageBucketName`.
 
 ## Phase 2: AWS & GitHub Actions CI/CD Setup (`.github/workflows/deploy.yml`)
-- [ ] Configure AWS IAM OIDC Identity Provider (`githubusercontent.com`) for passwordless GitHub authentication. *(See `infra/OIDC_SETUP.md`.)*
-- [ ] Create IAM Deploy Role trusting the GitHub repository (`main` branch) with permissions for CloudFormation, S3, Lambda, API Gateway, CloudFront, and IAM. *(See `infra/OIDC_SETUP.md`.)*
-- [ ] Add `AWS_DEPLOY_ROLE_ARN` to GitHub Repository Secrets.
+- [x] Configure AWS IAM OIDC Identity Provider (`githubusercontent.com`) for passwordless GitHub authentication. *(See `infra/OIDC_SETUP.md`.)*
+- [x] Create IAM Deploy Role trusting the GitHub repository (`main` branch) with permissions for CloudFormation, S3, Lambda, API Gateway, CloudFront, and IAM. *(Uses immutable GitHub `sub` ID format.)*
+- [x] Add `AWS_DEPLOY_ROLE_ARN` to GitHub Repository Secrets.
 - [x] Create `.github/workflows/deploy.yml` to run on push to `main`:
   - [x] Install dependencies and build `backend/api` and `backend/worker` (installing `sharp` with `--cpu=arm64 --os=linux`).
   - [x] Run `sam build` and `sam deploy --resolve-s3 --no-confirm-changeset`.
-  - [x] Extract `ApiEndpoint`, `FrontendBucketName`, and `FrontendDistributionId` from CloudFormation outputs.
-  - [x] Build `frontend/` with `VITE_API_URL` injected, run `aws s3 sync`, and create a CloudFront invalidation (`/*`).
+  - [x] Extract `ApiEndpoint`, `FrontendBucketName`, and `FrontendURL` from CloudFormation outputs.
+  - [x] Build `frontend/` with `VITE_API_URL` injected and run `aws s3 sync` *(CloudFront invalidation temporarily skipped pending AWS account verification)*.
 
 ## Phase 3: API Lambda (`backend/api/`)
 - [x] Implement `POST /api/jobs/init`:
@@ -51,7 +51,7 @@
 - [x] Implement polling loop (`GET /api/jobs/{jobId}` every 1.5s with max 5 minute timeout) and trigger automatic download on `COMPLETED`.
 
 ## Phase 6: Verification & Hardening
-- [ ] Push to `main` and verify end-to-end GitHub Actions deployment and CloudFront cache invalidation.
+- [x] Push to `main` and verify end-to-end GitHub Actions deployment *(live on S3 static website; re-enable CloudFront after AWS unlocks account)*.
 - [ ] Test edge cases: password-protected/corrupt PDFs, oversized files, 10-file image batch, and WebP-to-PDF conversion.
 - [ ] Verify `/tmp` cleanup across consecutive warm Lambda invocations.
 - [ ] Confirm S3 lifecycle rule deletes test artifacts after 24 hours.
