@@ -1,0 +1,290 @@
+import { createWriteStream } from 'node:fs';
+import { readFile, writeFile } from 'node:fs/promises';
+import { basename, extname } from 'node:path';
+import archiver from 'archiver';
+import { PDFDocument } from 'pdf-lib';
+import sharp from 'sharp';
+import type { ImageOutputFormat, JobManifest } from '../../../types/job';
+import type { JobWorkspace } from './workspace';
+
+export class JobProcessingError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'JobProcessingError';
+  }
+}
+
+export interface ProcessResult {
+  filePath: string;
+  outputFileName: string;
+  contentType: string;
+}
+
+function getExtensionForMime(mimeType: string): 'jpg' | 'png' | 'webp' {
+  switch (mimeType) {
+    case 'image/png':
+      return 'png';
+    case 'image/webp':
+      return 'webp';
+    case 'image/jpeg':
+    default:
+      return 'jpg';
+  }
+}
+
+function getMimeForFormat(format: 'jpeg' | 'png' | 'webp'): {
+  ext: string;
+  contentType: string;
+} {
+  switch (format) {
+    case 'png':
+      return { ext: 'png', contentType: 'image/png' };
+    case 'webp':
+      return { ext: 'webp', contentType: 'image/webp' };
+    case 'jpeg':
+    default:
+      return { ext: 'jpg', contentType: 'image/jpeg' };
+  }
+}
+
+function resolveTargetFormat(
+  mimeType: string,
+  requested: ImageOutputFormat | undefined,
+): 'jpeg' | 'png' | 'webp' {
+  if (requested && requested !== 'original') {
+    return requested;
+  }
+  const ext = getExtensionForMime(mimeType);
+  return ext === 'jpg' ? 'jpeg' : ext;
+}
+
+export async function processMergePdf(
+  localPaths: string[],
+  manifest: JobManifest,
+  workspace: JobWorkspace,
+): Promise<ProcessResult> {
+  const mergedPdf = await PDFDocument.create();
+
+  for (let i = 0; i < localPaths.length; i++) {
+    const filePath = localPaths[i];
+    const originalName = manifest.files[i]?.originalName ?? `file-${i + 1}.pdf`;
+    const bytes = await readFile(filePath);
+
+    let sourcePdf: PDFDocument;
+    try {
+      sourcePdf = await PDFDocument.load(bytes);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message.toLowerCase().includes('encrypted')) {
+        throw new JobProcessingError(
+          'PDF_ENCRYPTED',
+          `"${originalName}" is password-protected. Please unlock it and try again.`,
+        );
+      }
+      throw new JobProcessingError(
+        'INVALID_PDF',
+        `"${originalName}" could not be read as a valid PDF file.`,
+      );
+    }
+
+    const pages = await mergedPdf.copyPages(
+      sourcePdf,
+      sourcePdf.getPageIndices(),
+    );
+    for (const page of pages) {
+      mergedPdf.addPage(page);
+    }
+  }
+
+  const outputPath = workspace.filePath('result.pdf');
+  const mergedBytes = await mergedPdf.save();
+  await writeFile(outputPath, mergedBytes);
+
+  return {
+    filePath: outputPath,
+    outputFileName: 'result.pdf',
+    contentType: 'application/pdf',
+  };
+}
+
+export async function processImagesToPdf(
+  localPaths: string[],
+  manifest: JobManifest,
+  workspace: JobWorkspace,
+): Promise<ProcessResult> {
+  const pdfDoc = await PDFDocument.create();
+
+  for (let i = 0; i < localPaths.length; i++) {
+    const filePath = localPaths[i];
+    const fileMeta = manifest.files[i];
+    const originalName = fileMeta?.originalName ?? `image-${i + 1}`;
+    const mimeType = fileMeta?.mimeType ?? 'image/jpeg';
+
+    let embeddedImage;
+    try {
+      if (mimeType === 'image/jpeg') {
+        const normalizedJpeg = await sharp(filePath).rotate().jpeg({ quality: 92 }).toBuffer();
+        embeddedImage = await pdfDoc.embedJpg(normalizedJpeg);
+      } else {
+        // Convert PNG/WebP (and honor EXIF orientation) to PNG for reliable pdf-lib embedding
+        const normalizedPng = await sharp(filePath).rotate().png().toBuffer();
+        embeddedImage = await pdfDoc.embedPng(normalizedPng);
+      }
+    } catch {
+      throw new JobProcessingError(
+        'INVALID_IMAGE',
+        `"${originalName}" could not be decoded as a valid image.`,
+      );
+    }
+
+    const page = pdfDoc.addPage([embeddedImage.width, embeddedImage.height]);
+    page.drawImage(embeddedImage, {
+      x: 0,
+      y: 0,
+      width: embeddedImage.width,
+      height: embeddedImage.height,
+    });
+  }
+
+  const outputPath = workspace.filePath('result.pdf');
+  const pdfBytes = await pdfDoc.save();
+  await writeFile(outputPath, pdfBytes);
+
+  return {
+    filePath: outputPath,
+    outputFileName: 'result.pdf',
+    contentType: 'application/pdf',
+  };
+}
+
+async function compressSingleImage(
+  inputPath: string,
+  outputPath: string,
+  targetFormat: 'jpeg' | 'png' | 'webp',
+  quality: number,
+  originalName: string,
+): Promise<void> {
+  try {
+    const pipeline = sharp(inputPath).rotate();
+
+    switch (targetFormat) {
+      case 'jpeg':
+        await pipeline.jpeg({ quality, mozjpeg: true }).toFile(outputPath);
+        break;
+      case 'png':
+        await pipeline
+          .png({
+            quality,
+            compressionLevel: 9,
+            palette: quality < 95,
+          })
+          .toFile(outputPath);
+        break;
+      case 'webp':
+        await pipeline.webp({ quality }).toFile(outputPath);
+        break;
+    }
+  } catch {
+    throw new JobProcessingError(
+      'IMAGE_COMPRESSION_FAILED',
+      `Failed to compress "${originalName}". Ensure it is a valid image file.`,
+    );
+  }
+}
+
+function makeUniqueName(desired: string, used: Set<string>): string {
+  if (!used.has(desired)) {
+    used.add(desired);
+    return desired;
+  }
+  const ext = extname(desired);
+  const stem = basename(desired, ext);
+  let counter = 2;
+  while (used.has(`${stem}-${counter}${ext}`)) {
+    counter++;
+  }
+  const unique = `${stem}-${counter}${ext}`;
+  used.add(unique);
+  return unique;
+}
+
+async function createZipFromFiles(
+  entries: Array<{ path: string; name: string }>,
+  zipPath: string,
+): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const output = createWriteStream(zipPath);
+    const archive = archiver('zip', { zlib: { level: 6 } });
+
+    output.on('close', () => resolve());
+    output.on('error', reject);
+    archive.on('error', reject);
+
+    archive.pipe(output);
+    for (const entry of entries) {
+      archive.file(entry.path, { name: entry.name });
+    }
+    void archive.finalize();
+  });
+}
+
+export async function processCompressImages(
+  localPaths: string[],
+  manifest: JobManifest,
+  workspace: JobWorkspace,
+): Promise<ProcessResult> {
+  const quality = Math.min(100, Math.max(10, Math.round(manifest.options?.quality ?? 80)));
+  const requestedFormat = manifest.options?.outputFormat ?? 'original';
+
+  if (localPaths.length === 1) {
+    const fileMeta = manifest.files[0];
+    const targetFormat = resolveTargetFormat(fileMeta.mimeType, requestedFormat);
+    const { ext, contentType } = getMimeForFormat(targetFormat);
+    const outputFileName = `result.${ext}`;
+    const outputPath = workspace.filePath(outputFileName);
+
+    await compressSingleImage(
+      localPaths[0],
+      outputPath,
+      targetFormat,
+      quality,
+      fileMeta.originalName,
+    );
+
+    return { filePath: outputPath, outputFileName, contentType };
+  }
+
+  const usedNames = new Set<string>();
+  const zipEntries: Array<{ path: string; name: string }> = [];
+
+  for (let i = 0; i < localPaths.length; i++) {
+    const fileMeta = manifest.files[i];
+    const targetFormat = resolveTargetFormat(fileMeta.mimeType, requestedFormat);
+    const { ext } = getMimeForFormat(targetFormat);
+    const baseStem = basename(fileMeta.originalName, extname(fileMeta.originalName));
+    const entryName = makeUniqueName(`${baseStem}.${ext}`, usedNames);
+    const tempOutPath = workspace.filePath(`compressed-${i}.${ext}`);
+
+    await compressSingleImage(
+      localPaths[i],
+      tempOutPath,
+      targetFormat,
+      quality,
+      fileMeta.originalName,
+    );
+
+    zipEntries.push({ path: tempOutPath, name: entryName });
+  }
+
+  const zipPath = workspace.filePath('result.zip');
+  await createZipFromFiles(zipEntries, zipPath);
+
+  return {
+    filePath: zipPath,
+    outputFileName: 'result.zip',
+    contentType: 'application/zip',
+  };
+}
