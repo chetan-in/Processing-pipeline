@@ -44,27 +44,22 @@ jobs:
       - name: Install workspace dependencies
         run: npm ci
 
-      - name: Install sharp for Linux arm64 (Lambda Graviton2)
-        working-directory: backend/worker
-        run: |
-          npm install --no-save --os=linux --cpu=arm64 --libc=glibc sharp
-
       - name: Typecheck all workspaces
         run: npm run typecheck
 
       - name: Build backend API Lambda
         run: npm run build:api
 
-      - name: Build backend Worker Lambda (with Linux arm64 sharp)
+      - name: Build backend Worker Lambda
         run: npm run build:worker
 
-      - name: Package Lambda dependencies into dist/
+      - name: Install sharp for Linux arm64 and package into worker dist/
         run: |
-          mkdir -p backend/worker/dist/node_modules
-          cp -r backend/worker/node_modules/sharp backend/worker/dist/node_modules/
-          if [ -d backend/worker/node_modules/@img ]; then
-            cp -r backend/worker/node_modules/@img backend/worker/dist/node_modules/
-          fi
+          rm -rf /tmp/sharp-arm64 backend/worker/dist/node_modules
+          mkdir -p /tmp/sharp-arm64 backend/worker/dist/node_modules
+          npm --prefix /tmp/sharp-arm64 install --no-save --os=linux --cpu=arm64 --libc=glibc sharp@0.33.5
+          cp -r /tmp/sharp-arm64/node_modules/. backend/worker/dist/node_modules/
+          ls -la backend/worker/dist/node_modules/
 
       - name: Build SAM application
         run: sam build --template-file infra/template.yaml
