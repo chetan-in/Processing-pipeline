@@ -39,18 +39,24 @@ function sanitizeNameStem(rawName: string): string {
 export function buildOutputFileName(
   originalNames: string[],
   ext: string,
+  actionSuffix: string,
 ): string {
+  const suffix = sanitizeNameStem(actionSuffix);
   const stems = originalNames.map(sanitizeNameStem);
   if (stems.length === 0) {
-    return `result.${ext}`;
+    return `${suffix}.${ext}`;
   }
 
+  // Reserve room for "_<action>" so the final stem stays within MAX_OUTPUT_STEM_LENGTH
+  const reserved = suffix ? suffix.length + 1 : 0;
+  const maxBaseLength = Math.max(12, MAX_OUTPUT_STEM_LENGTH - reserved);
+
   let combined = stems.join('_');
-  if (combined.length > MAX_OUTPUT_STEM_LENGTH) {
+  if (combined.length > maxBaseLength) {
     const separators = Math.max(0, stems.length - 1);
     const perFileBudget = Math.max(
       3,
-      Math.floor((MAX_OUTPUT_STEM_LENGTH - separators) / stems.length),
+      Math.floor((maxBaseLength - separators) / stems.length),
     );
     const shortened = stems.map((stem) => {
       const slice = stem.slice(0, perFileBudget).replace(/_+$/g, '');
@@ -58,11 +64,12 @@ export function buildOutputFileName(
     });
     combined = shortened
       .join('_')
-      .slice(0, MAX_OUTPUT_STEM_LENGTH)
+      .slice(0, maxBaseLength)
       .replace(/_+$/g, '');
   }
 
-  return `${combined || 'result'}.${ext}`;
+  const base = combined || 'result';
+  return suffix ? `${base}_${suffix}.${ext}` : `${base}.${ext}`;
 }
 
 function getExtensionForMime(mimeType: string): 'jpg' | 'png' | 'webp' {
@@ -159,6 +166,7 @@ export async function processMergePdf(
     downloadFileName: buildOutputFileName(
       manifest.files.map((f) => f.originalName),
       'pdf',
+      'merged',
     ),
     contentType: 'application/pdf',
   };
@@ -213,6 +221,7 @@ export async function processImagesToPdf(
     downloadFileName: buildOutputFileName(
       manifest.files.map((f) => f.originalName),
       'pdf',
+      'converted-to-pdf',
     ),
     contentType: 'application/pdf',
   };
@@ -331,7 +340,11 @@ export async function processCompressImages(
     return {
       filePath: outputPath,
       outputFileName,
-      downloadFileName: buildOutputFileName([fileMeta.originalName], ext),
+      downloadFileName: buildOutputFileName(
+        [fileMeta.originalName],
+        ext,
+        'compressed',
+      ),
       contentType,
     };
   }
@@ -367,6 +380,7 @@ export async function processCompressImages(
     downloadFileName: buildOutputFileName(
       manifest.files.map((f) => f.originalName),
       'zip',
+      'compressed',
     ),
     contentType: 'application/zip',
   };

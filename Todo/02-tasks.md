@@ -66,3 +66,4 @@
 
 ## Phase 8: Modify (output name)
 - [x] In all the three features, when the user uploads the files, create a file name for the output file on the basis of the input file name (merger of multiple files, then file1_file2_file3.pdf if this breaks the limit of naming then shorten the name of each file take some part of name of the file and append them with underscore saperation). *(Max stem length 80 chars, passed via S3 `download-filename` metadata to `Content-Disposition` and UI.)*
+- [x] In the output of the file mention the action also like merged, compresed, convert-to-pdf. *(Uses `_merged`, `_compressed`, and `_converted-to-pdf` suffixes.)*
