@@ -62,7 +62,7 @@ Resources:
               - GET
               - HEAD
             AllowedOrigins:
-              - !Sub 'http://file-utility-frontend-${Environment}-${AWS::AccountId}.s3-website.${AWS::Region}.amazonaws.com'
+              - !Sub 'https://${FrontendDistribution.DomainName}'
               - 'http://localhost:5173'
               - 'http://localhost:4173'
               - 'http://localhost:3000'
@@ -73,24 +73,69 @@ Resources:
             MaxAge: 3600
 
   # ---------------------------------------------------------------------------
-  # Frontend S3 Bucket (Temporary Static Website Hosting until CloudFront is enabled)
+  # Frontend S3 Bucket + CloudFront OAC Distribution
   # ---------------------------------------------------------------------------
   FrontendBucket:
     Type: AWS::S3::Bucket
     Properties:
       BucketName: !Sub 'file-utility-frontend-${Environment}-${AWS::AccountId}'
-      WebsiteConfiguration:
-        IndexDocument: index.html
-        ErrorDocument: index.html
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
-        BlockPublicPolicy: false
+        BlockPublicPolicy: true
         IgnorePublicAcls: true
-        RestrictPublicBuckets: false
+        RestrictPublicBuckets: true
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
               SSEAlgorithm: AES256
+
+  FrontendOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-frontend-oac'
+        Description: Origin Access Control for Frontend S3 Bucket
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub 'Serverless File Utility Frontend (${Environment})'
+        DefaultRootObject: index.html
+        PriceClass: PriceClass_200
+        HttpVersion: http2and3
+        Origins:
+          - Id: FrontendS3Origin
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: FrontendS3Origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          # AWS Managed CachingOptimized policy
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 60
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 60
 
   FrontendBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -99,11 +144,15 @@ Resources:
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
-          - Sid: AllowPublicReadFrontendAssets
+          - Sid: AllowCloudFrontServicePrincipalReadOnly
             Effect: Allow
-            Principal: '*'
+            Principal:
+              Service: cloudfront.amazonaws.com
             Action: s3:GetObject
             Resource: !Sub '${FrontendBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}'
 
   # ---------------------------------------------------------------------------
   # HTTP API Gateway
@@ -113,7 +162,7 @@ Resources:
     Properties:
       CorsConfiguration:
         AllowOrigins:
-          - !Sub 'http://file-utility-frontend-${Environment}-${AWS::AccountId}.s3-website.${AWS::Region}.amazonaws.com'
+          - !Sub 'https://${FrontendDistribution.DomainName}'
           - 'http://localhost:5173'
           - 'http://localhost:4173'
           - 'http://localhost:3000'
@@ -220,14 +269,17 @@ Resources:
 
 Outputs:
   FrontendURL:
-    Description: Temporary S3 static website URL for the frontend web app
-    Value: !Sub 'http://file-utility-frontend-${Environment}-${AWS::AccountId}.s3-website.${AWS::Region}.amazonaws.com'
+    Description: CloudFront HTTPS URL for the frontend web app
+    Value: !Sub 'https://${FrontendDistribution.DomainName}'
   ApiEndpoint:
     Description: HTTP API Gateway base URL
     Value: !Sub 'https://${FileUtilityApi}.execute-api.${AWS::Region}.amazonaws.com'
   FrontendBucketName:
     Description: S3 bucket hosting frontend static assets
     Value: !Ref FrontendBucket
+  FrontendDistributionId:
+    Description: CloudFront Distribution ID for cache invalidation
+    Value: !Ref FrontendDistribution
   StorageBucketName:
     Description: S3 bucket storing temporary uploads and processed outputs
     Value: !Ref StorageBucket
