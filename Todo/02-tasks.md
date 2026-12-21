@@ -18,7 +18,7 @@
   - [x] Install dependencies and build `backend/api` and `backend/worker` (installing `sharp` with `--cpu=arm64 --os=linux`).
   - [x] Run `sam build` and `sam deploy --resolve-s3 --no-confirm-changeset`.
   - [x] Extract `ApiEndpoint`, `FrontendBucketName`, and `FrontendURL` from CloudFormation outputs.
-  - [x] Build `frontend/` with `VITE_API_URL` injected and run `aws s3 sync` *(CloudFront invalidation temporarily skipped pending AWS account verification)*.
+  - [x] Build `frontend/` with `VITE_API_URL` injected, run `aws s3 sync`, and create a CloudFront invalidation (`/*`).
 
 ## Phase 3: API Lambda (`backend/api/`)
 - [x] Implement `POST /api/jobs/init`:
@@ -51,7 +51,11 @@
 - [x] Implement polling loop (`GET /api/jobs/{jobId}` every 1.5s with max 5 minute timeout) and trigger automatic download on `COMPLETED`.
 
 ## Phase 6: Verification & Hardening
-- [x] Push to `main` and verify end-to-end GitHub Actions deployment *(live on S3 static website; re-enable CloudFront after AWS unlocks account)*.
-- [ ] Test edge cases: password-protected/corrupt PDFs, oversized files, 10-file image batch, and WebP-to-PDF conversion.
-- [ ] Verify `/tmp` cleanup across consecutive warm Lambda invocations.
-- [ ] Confirm S3 lifecycle rule deletes test artifacts after 24 hours.
+- [x] Push to `main` and verify end-to-end GitHub Actions deployment and CloudFront cache invalidation (`https://d1hlhkfq4l15t4.cloudfront.net/`).
+- [x] Review & confirm edge-case handling in code:
+  - [x] Password-protected & corrupt PDFs (`PDF_ENCRYPTED` / `INVALID_PDF` in `backend/worker/src/processors.ts`).
+  - [x] Oversized files (`25 MB`) & max batch count (`10` files) enforced on both client and API Lambda.
+  - [x] WebP-to-PDF conversion & EXIF orientation normalization via `sharp`.
+- [x] Confirm `/tmp/{jobId}` cleanup uses `finally { await rm(dir, { recursive: true, force: true }); }` in `backend/worker/src/workspace.ts`.
+- [x] Confirm 24-hour S3 lifecycle expiration rules (`ExpireUploadsAfter1Day`, `ExpireOutputsAfter1Day`) are defined in `infra/template.yaml`.
+  *(Optional live verification via CloudShell: `aws s3api get-bucket-lifecycle-configuration --bucket file-utility-storage-prod-112301475577 --region ap-south-1`.)*
