@@ -35,7 +35,9 @@ function getExtensionForMime(mimeType: string): 'jpg' | 'png' | 'webp' {
   }
 }
 
-function getMimeForFormat(format: 'jpeg' | 'png' | 'webp'): {
+type ResolvedImageFormat = 'jpeg' | 'png' | 'webp' | 'avif' | 'tiff' | 'gif';
+
+function getMimeForFormat(format: ResolvedImageFormat): {
   ext: string;
   contentType: string;
 } {
@@ -44,6 +46,12 @@ function getMimeForFormat(format: 'jpeg' | 'png' | 'webp'): {
       return { ext: 'png', contentType: 'image/png' };
     case 'webp':
       return { ext: 'webp', contentType: 'image/webp' };
+    case 'avif':
+      return { ext: 'avif', contentType: 'image/avif' };
+    case 'tiff':
+      return { ext: 'tiff', contentType: 'image/tiff' };
+    case 'gif':
+      return { ext: 'gif', contentType: 'image/gif' };
     case 'jpeg':
     default:
       return { ext: 'jpg', contentType: 'image/jpeg' };
@@ -53,7 +61,7 @@ function getMimeForFormat(format: 'jpeg' | 'png' | 'webp'): {
 function resolveTargetFormat(
   mimeType: string,
   requested: ImageOutputFormat | undefined,
-): 'jpeg' | 'png' | 'webp' {
+): ResolvedImageFormat {
   if (requested && requested !== 'original') {
     return requested;
   }
@@ -163,7 +171,7 @@ export async function processImagesToPdf(
 async function compressSingleImage(
   inputPath: string,
   outputPath: string,
-  targetFormat: 'jpeg' | 'png' | 'webp',
+  targetFormat: ResolvedImageFormat,
   quality: number,
   originalName: string,
 ): Promise<void> {
@@ -186,6 +194,22 @@ async function compressSingleImage(
       case 'webp':
         await pipeline.webp({ quality }).toFile(outputPath);
         break;
+      case 'avif':
+        await pipeline.avif({ quality, effort: 4 }).toFile(outputPath);
+        break;
+      case 'tiff':
+        await pipeline
+          .tiff({
+            quality,
+            compression: quality >= 98 ? 'deflate' : 'jpeg',
+          })
+          .toFile(outputPath);
+        break;
+      case 'gif': {
+        const colours = Math.max(2, Math.min(256, Math.round((quality / 100) * 256)));
+        await pipeline.gif({ colours }).toFile(outputPath);
+        break;
+      }
     }
   } catch {
     throw new JobProcessingError(

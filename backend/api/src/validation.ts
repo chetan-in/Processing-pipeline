@@ -18,6 +18,9 @@ const VALID_OUTPUT_FORMATS = new Set<ImageOutputFormat>([
   'jpeg',
   'png',
   'webp',
+  'avif',
+  'tiff',
+  'gif',
 ]);
 
 const UUID_REGEX =
@@ -193,7 +196,7 @@ export function validateInitJobRequest(
           ok: false,
           code: 'INVALID_OUTPUT_FORMAT',
           message:
-            'options.outputFormat must be one of: original, jpeg, png, webp.',
+            'options.outputFormat must be one of: original, jpeg, png, webp, avif, tiff, gif.',
         };
       }
       validatedOptions.outputFormat = fmt;

@@ -59,3 +59,10 @@
 - [x] Confirm `/tmp/{jobId}` cleanup uses `finally { await rm(dir, { recursive: true, force: true }); }` in `backend/worker/src/workspace.ts`.
 - [x] Confirm 24-hour S3 lifecycle expiration rules (`ExpireUploadsAfter1Day`, `ExpireOutputsAfter1Day`) are defined in `infra/template.yaml`.
   *(Optional live verification via CloudShell: `aws s3api get-bucket-lifecycle-configuration --bucket file-utility-storage-prod-112301475577 --region ap-south-1`.)*
+
+## Phase 7: Features (Images before and after resizing preview)
+- [x] In the Compress Images feature , When the user selects the image to compress, show a preview of the image with a dividing line on top and bottom. Before the dividing line, show the original image and after the dividing line, show the compressed image.
+- [x] Keep compression quality and output format give option more formats for image compression. *(Added `AVIF`, `TIFF`, and `GIF` end-to-end.)*
+
+## Phase 8: Modify (output name)
+- [ ] In all the three features, when the user uploads the files, create a file name for the output file on the basis of the input file name (merger of multiple files, then file1_file2_file3.pdf if this breaks the limit of naming then shorten the name of each file take some part of name of the file and append them with underscore).

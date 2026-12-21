@@ -25,6 +25,7 @@ import {
   MIN_FILES_BY_OPERATION,
 } from '../../types/job';
 import { HeroGraphic } from './components/HeroGraphic';
+import { ImageComparePreview } from './components/ImageComparePreview';
 import { TermsPage } from './components/TermsPage';
 import {
   formatBytes,
@@ -74,6 +75,9 @@ const OUTPUT_FORMATS: Array<{ value: ImageOutputFormat; label: string }> = [
   { value: 'webp', label: 'WebP' },
   { value: 'jpeg', label: 'JPEG' },
   { value: 'png', label: 'PNG' },
+  { value: 'avif', label: 'AVIF' },
+  { value: 'tiff', label: 'TIFF' },
+  { value: 'gif', label: 'GIF' },
 ];
 
 type JobPhase =
@@ -478,14 +482,14 @@ export default function App() {
                 <span className="mb-2 block text-xs font-semibold text-gray-700">
                   Output format
                 </span>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="flex flex-wrap gap-2">
                   {OUTPUT_FORMATS.map((fmt) => (
                     <button
                       key={fmt.value}
                       type="button"
                       disabled={isBusy}
                       onClick={() => setOutputFormat(fmt.value)}
-                      className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                         outputFormat === fmt.value
                           ? 'border-accent bg-accent text-white shadow-sm'
                           : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
@@ -497,6 +501,15 @@ export default function App() {
                 </div>
               </div>
             </div>
+          )}
+
+          {/* Before / After Preview for Compress Images */}
+          {operation === 'compress-image' && files.length > 0 && (
+            <ImageComparePreview
+              files={files}
+              quality={quality}
+              outputFormat={outputFormat}
+            />
           )}
 
           {/* File Queue */}

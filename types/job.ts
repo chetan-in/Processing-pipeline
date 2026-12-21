@@ -1,6 +1,13 @@
 export type JobOperation = 'merge-pdf' | 'images-to-pdf' | 'compress-image';
 
-export type ImageOutputFormat = 'original' | 'jpeg' | 'png' | 'webp';
+export type ImageOutputFormat =
+  | 'original'
+  | 'jpeg'
+  | 'png'
+  | 'webp'
+  | 'avif'
+  | 'tiff'
+  | 'gif';
 
 export type JobStatus = 'PROCESSING' | 'COMPLETED' | 'FAILED';
 
