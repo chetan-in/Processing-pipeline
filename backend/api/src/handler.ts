@@ -198,10 +198,17 @@ async function handleGetJobStatus(
   );
 
   if (resultKey) {
-    const fileName = resultKey.slice(prefix.length);
+    const fallbackFileName = resultKey.slice(prefix.length);
     const head = await s3.send(
       new HeadObjectCommand({ Bucket: bucket, Key: resultKey }),
     );
+
+    const metaFileName = head.Metadata?.['download-filename']?.trim();
+    const safeMetaName =
+      metaFileName && /^[\w.\-]+$/.test(metaFileName)
+        ? metaFileName
+        : undefined;
+    const fileName = safeMetaName ?? fallbackFileName;
 
     const contentType = head.ContentType ?? 'application/octet-stream';
     const downloadUrl = await getSignedUrl(

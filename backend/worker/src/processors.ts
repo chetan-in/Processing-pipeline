@@ -20,7 +20,49 @@ export class JobProcessingError extends Error {
 export interface ProcessResult {
   filePath: string;
   outputFileName: string;
+  downloadFileName: string;
   contentType: string;
+}
+
+const MAX_OUTPUT_STEM_LENGTH = 80;
+
+function sanitizeNameStem(rawName: string): string {
+  const withoutExt = rawName.replace(/\.[^.]+$/, '');
+  const cleaned = withoutExt
+    .normalize('NFKD')
+    .replace(/[^\w\-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  return cleaned || 'file';
+}
+
+export function buildOutputFileName(
+  originalNames: string[],
+  ext: string,
+): string {
+  const stems = originalNames.map(sanitizeNameStem);
+  if (stems.length === 0) {
+    return `result.${ext}`;
+  }
+
+  let combined = stems.join('_');
+  if (combined.length > MAX_OUTPUT_STEM_LENGTH) {
+    const separators = Math.max(0, stems.length - 1);
+    const perFileBudget = Math.max(
+      3,
+      Math.floor((MAX_OUTPUT_STEM_LENGTH - separators) / stems.length),
+    );
+    const shortened = stems.map((stem) => {
+      const slice = stem.slice(0, perFileBudget).replace(/_+$/g, '');
+      return slice || 'f';
+    });
+    combined = shortened
+      .join('_')
+      .slice(0, MAX_OUTPUT_STEM_LENGTH)
+      .replace(/_+$/g, '');
+  }
+
+  return `${combined || 'result'}.${ext}`;
 }
 
 function getExtensionForMime(mimeType: string): 'jpg' | 'png' | 'webp' {
@@ -114,6 +156,10 @@ export async function processMergePdf(
   return {
     filePath: outputPath,
     outputFileName: 'result.pdf',
+    downloadFileName: buildOutputFileName(
+      manifest.files.map((f) => f.originalName),
+      'pdf',
+    ),
     contentType: 'application/pdf',
   };
 }
@@ -164,6 +210,10 @@ export async function processImagesToPdf(
   return {
     filePath: outputPath,
     outputFileName: 'result.pdf',
+    downloadFileName: buildOutputFileName(
+      manifest.files.map((f) => f.originalName),
+      'pdf',
+    ),
     contentType: 'application/pdf',
   };
 }
@@ -278,7 +328,12 @@ export async function processCompressImages(
       fileMeta.originalName,
     );
 
-    return { filePath: outputPath, outputFileName, contentType };
+    return {
+      filePath: outputPath,
+      outputFileName,
+      downloadFileName: buildOutputFileName([fileMeta.originalName], ext),
+      contentType,
+    };
   }
 
   const usedNames = new Set<string>();
@@ -309,6 +364,10 @@ export async function processCompressImages(
   return {
     filePath: zipPath,
     outputFileName: 'result.zip',
+    downloadFileName: buildOutputFileName(
+      manifest.files.map((f) => f.originalName),
+      'zip',
+    ),
     contentType: 'application/zip',
   };
 }

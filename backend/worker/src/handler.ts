@@ -156,11 +156,16 @@ async function handleRecord(bucket: string, rawKey: string): Promise<void> {
           Bucket: bucket,
           Key: outputKey,
           ContentType: result.contentType,
+          Metadata: {
+            'download-filename': result.downloadFileName,
+          },
           Body: createReadStream(result.filePath),
         }),
       );
 
-      console.info(`Job ${jobId} completed -> ${outputKey}`);
+      console.info(
+        `Job ${jobId} completed -> ${outputKey} (download as: ${result.downloadFileName})`,
+      );
     });
   } catch (err) {
     const code =

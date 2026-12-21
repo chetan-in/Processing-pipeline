@@ -65,4 +65,4 @@
 - [x] Keep compression quality and output format give option more formats for image compression. *(Added `AVIF`, `TIFF`, and `GIF` end-to-end.)*
 
 ## Phase 8: Modify (output name)
-- [ ] In all the three features, when the user uploads the files, create a file name for the output file on the basis of the input file name (merger of multiple files, then file1_file2_file3.pdf if this breaks the limit of naming then shorten the name of each file take some part of name of the file and append them with underscore).
+- [x] In all the three features, when the user uploads the files, create a file name for the output file on the basis of the input file name (merger of multiple files, then file1_file2_file3.pdf if this breaks the limit of naming then shorten the name of each file take some part of name of the file and append them with underscore saperation). *(Max stem length 80 chars, passed via S3 `download-filename` metadata to `Content-Disposition` and UI.)*
