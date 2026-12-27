@@ -51,7 +51,7 @@
 - [x] Implement polling loop (`GET /api/jobs/{jobId}` every 1.5s with max 5 minute timeout) and trigger automatic download on `COMPLETED`.
 
 ## Phase 6: Verification & Hardening
-- [x] Push to `main` and verify end-to-end GitHub Actions deployment and CloudFront cache invalidation (`https://d1hlhkfq4l15t4.cloudfront.net/`).
+- [x] Push to `main` and verify end-to-end GitHub Actions deployment and CloudFront cache invalidation (`https://d3qfi8wpjatssv.cloudfront.net/`).
 - [x] Review & confirm edge-case handling in code:
   - [x] Password-protected & corrupt PDFs (`PDF_ENCRYPTED` / `INVALID_PDF` in `backend/worker/src/processors.ts`).
   - [x] Oversized files (`25 MB`) & max batch count (`10` files) enforced on both client and API Lambda.
@@ -83,7 +83,7 @@
 
 ### 10B: Visible Image Watermark Eraser (`remove-watermark` — brush mask + inpainting)
 - [x] Build interactive frontend canvas brush tool allowing users to paint over the visible watermark region on an image (adjustable brush size, undo/clear, exports binary mask PNG).
-- [x] Add a Python `arm64` Lambda **container image** (ECR) with OpenCV (`cv2.inpaint` Telea/Navier-Stokes — CPU-only, fast, zero GPU needed) triggered by S3 `watermark-manifest.json` (reading both image + mask PNG).
+- [x] Add a Python `arm64` Lambda **container image** (ECR) with OpenCV (`cv2.inpaint` Telea/Navier-Stokes — CPU-only, fast, zero GPU needed) triggered by S3 `watermark.json` (reading both image + mask PNG).
   - *Alternative high-quality mode:* Plug in an optional external AI inpainting API (e.g., LaMa / Replicate / Clipdrop) behind an env flag for complex photo backgrounds.
 - [x] Update `infra/template.yaml` and `.github/workflows/deploy.yml` with `WatermarkWorkerFunction`, QEMU `arm64` build setup, and `sam deploy --resolve-image-repos`.
 - [x] Return cleaned image with `_dewatermarked.<ext>` suffix and add an explicit ownership/rights notice on `#/terms`.
