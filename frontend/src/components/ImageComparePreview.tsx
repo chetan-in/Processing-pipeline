@@ -123,8 +123,14 @@ export function ImageComparePreview({
     }
   }, [files.length, selectedIndex]);
 
-  // Create/revoke object URL for original image
+  // Create/revoke object URL for original image and clear stale compressed preview immediately
   useEffect(() => {
+    setCompressedUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setCompressedSize(null);
+
     if (!activeEntry) {
       setOriginalUrl(null);
       return;
@@ -200,14 +206,14 @@ export function ImageComparePreview({
       : null;
 
   return (
-    <div className="mt-5 rounded-xl border border-gray-200 bg-white p-4 shadow-sm animate-fade-in-up">
+    <div className="mt-5 rounded-xl border border-gray-200 bg-panel p-4 animate-fade-in-up dark:border-white/10 dark:bg-panel-dark">
       {/* Header */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xs font-semibold text-ink">
-            Before &amp; After Preview
+          <h2 className="text-xs font-medium text-ink dark:text-ink-dark">
+            Before &amp; after preview
           </h2>
-          <p className="text-[11px] text-gray-500">
+          <p className="text-[11px] text-gray-500 dark:text-gray-400">
             Drag the dividing line to compare original and compressed output
           </p>
         </div>
@@ -219,11 +225,11 @@ export function ImageComparePreview({
               aria-label="Previous image"
               disabled={safeIndex === 0}
               onClick={() => setSelectedIndex((i) => Math.max(0, i - 1))}
-              className="rounded-lg border border-gray-200 p-1 text-gray-600 transition hover:bg-gray-50 disabled:opacity-35"
+              className="rounded-lg border border-gray-200 p-1 text-gray-600 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-35 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-            <span className="font-mono text-[11px] text-gray-500">
+            <span className="font-mono text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
               {safeIndex + 1} / {files.length}
             </span>
             <button
@@ -233,7 +239,7 @@ export function ImageComparePreview({
               onClick={() =>
                 setSelectedIndex((i) => Math.min(files.length - 1, i + 1))
               }
-              className="rounded-lg border border-gray-200 p-1 text-gray-600 transition hover:bg-gray-50 disabled:opacity-35"
+              className="rounded-lg border border-gray-200 p-1 text-gray-600 transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-35 dark:border-white/10 dark:text-gray-300 dark:hover:bg-white/5"
             >
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
@@ -242,7 +248,7 @@ export function ImageComparePreview({
       </div>
 
       {/* Comparison Stage */}
-      <div className="relative h-72 w-full select-none overflow-hidden rounded-xl border border-gray-200 bg-[repeating-conic-gradient(#f3f4f6_0%_25%,#ffffff_0%_50%)_50%_/_16px_16px] sm:h-80">
+      <div className="checkerboard relative h-72 w-full select-none overflow-hidden rounded-lg border border-gray-200 sm:h-80 dark:border-white/10">
         {/* Right / Compressed layer (base) */}
         {compressedUrl ? (
           <img
@@ -284,11 +290,11 @@ export function ImageComparePreview({
         </div>
 
         {/* Labels */}
-        <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-md bg-ink/75 px-2.5 py-1 font-mono text-[11px] font-medium text-white backdrop-blur-sm">
+        <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-md bg-ink/80 px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-white backdrop-blur-sm dark:bg-black/75">
           Original · {formatBytes(originalSize)}
         </div>
 
-        <div className="pointer-events-none absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-md bg-accent/90 px-2.5 py-1 font-mono text-[11px] font-medium text-white backdrop-blur-sm">
+        <div className="pointer-events-none absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-md bg-accent/90 px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-white backdrop-blur-sm">
           {isGenerating ? (
             <>
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -322,17 +328,17 @@ export function ImageComparePreview({
       </div>
 
       {/* Footer caption */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-500 dark:text-gray-400">
         <span className="truncate font-mono">{activeEntry.file.name}</span>
         {previewError ? (
-          <span className="text-red-600">{previewError}</span>
+          <span className="text-red-600 dark:text-red-400">{previewError}</span>
         ) : isApproximate ? (
           <span>
             Approximate preview — exact {formatLabel} output is encoded by the
-            server.
+            server
           </span>
         ) : (
-          <span>Live preview at {quality}% quality.</span>
+          <span className="tabular-nums">Live preview at {quality}% quality</span>
         )}
       </div>
     </div>

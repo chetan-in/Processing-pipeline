@@ -5,6 +5,11 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -12,7 +17,7 @@
   }
 }
 
-/* Refined custom range slider for image quality */
+/* Custom range slider for image quality */
 input[type='range'].quality-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -23,6 +28,10 @@ input[type='range'].quality-slider {
   outline: none;
 }
 
+html.dark input[type='range'].quality-slider {
+  background: #2b303c;
+}
+
 input[type='range'].quality-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
@@ -31,14 +40,23 @@ input[type='range'].quality-slider::-webkit-slider-thumb {
   border-radius: 9999px;
   background: #2563eb;
   border: 2px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.25);
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.25);
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
+html.dark input[type='range'].quality-slider::-webkit-slider-thumb {
+  background: #3b82f6;
+  border-color: #161920;
+}
+
 input[type='range'].quality-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+  transform: scale(1.08);
   background: #1d4ed8;
+}
+
+html.dark input[type='range'].quality-slider::-webkit-slider-thumb:hover {
+  background: #60a5fa;
 }
 
 input[type='range'].quality-slider::-moz-range-thumb {
@@ -47,6 +65,27 @@ input[type='range'].quality-slider::-moz-range-thumb {
   border-radius: 9999px;
   background: #2563eb;
   border: 2px solid #ffffff;
-  box-shadow: 0 1px 4px rgba(17, 24, 39, 0.25);
+  box-shadow: 0 1px 3px rgba(17, 24, 39, 0.25);
   cursor: pointer;
+}
+
+html.dark input[type='range'].quality-slider::-moz-range-thumb {
+  background: #3b82f6;
+  border-color: #161920;
+}
+
+/* Subtle checkerboard for transparent image previews */
+.checkerboard {
+  background-image: repeating-conic-gradient(
+    #f3f4f6 0% 25%,
+    #ffffff 0% 50%
+  );
+  background-size: 16px 16px;
+}
+
+html.dark .checkerboard {
+  background-image: repeating-conic-gradient(
+    #1c2029 0% 25%,
+    #14171e 0% 50%
+  );
 }

@@ -16,8 +16,10 @@ import {
   Loader2,
   Lock,
   Minimize2,
+  Moon,
   RotateCcw,
   ShieldCheck,
+  Sun,
   Trash2,
   Unlock,
   Upload,
@@ -54,7 +56,7 @@ const TOOLS: ToolMeta[] = [
   {
     id: 'merge-pdf',
     label: 'Merge PDFs',
-    shortDesc: 'Combine multiple PDFs in the exact order you arrange.',
+    shortDesc: 'Combine PDFs in custom order',
     accept: '.pdf,application/pdf',
     icon: Layers,
     cta: 'Merge PDFs',
@@ -62,23 +64,23 @@ const TOOLS: ToolMeta[] = [
   {
     id: 'images-to-pdf',
     label: 'Images to PDF',
-    shortDesc: 'Convert JPG, PNG, or WebP images into a single PDF.',
+    shortDesc: 'JPG, PNG, or WebP into one PDF',
     accept: '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp',
     icon: FileImage,
     cta: 'Create PDF',
   },
   {
     id: 'compress-image',
-    label: 'Compress Images',
-    shortDesc: 'Shrink JPG, PNG, or WebP files with adjustable quality.',
+    label: 'Compress images',
+    shortDesc: 'Resize quality across 7 formats',
     accept: '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp',
     icon: Minimize2,
-    cta: 'Compress Images',
+    cta: 'Compress images',
   },
   {
     id: 'recover-pdf',
     label: 'Recover PDF',
-    shortDesc: 'Extract surviving pages from a corrupted PDF into a clean file.',
+    shortDesc: 'Extract surviving pages safely',
     accept: '.pdf,application/pdf',
     icon: LifeBuoy,
     cta: 'Recover PDF',
@@ -86,7 +88,7 @@ const TOOLS: ToolMeta[] = [
   {
     id: 'protect-pdf',
     label: 'Protect PDF',
-    shortDesc: 'Lock a PDF with AES-256 password encryption.',
+    shortDesc: 'Encrypt with AES-256 password',
     accept: '.pdf,application/pdf',
     icon: Lock,
     cta: 'Protect PDF',
@@ -94,19 +96,19 @@ const TOOLS: ToolMeta[] = [
   {
     id: 'unlock-pdf',
     label: 'Unlock PDF',
-    shortDesc: 'Remove password protection from a PDF you own.',
+    shortDesc: 'Remove password protection',
     accept: '.pdf,application/pdf',
     icon: Unlock,
     cta: 'Unlock PDF',
   },
   {
     id: 'clean-metadata',
-    label: 'Clean Metadata',
-    shortDesc: 'Strip AI provenance tags, EXIF/XMP, and hidden Unicode.',
+    label: 'Clean metadata',
+    shortDesc: 'Strip EXIF, XMP, and hidden Unicode',
     accept:
       '.pdf,.jpg,.jpeg,.png,.webp,.txt,.md,application/pdf,image/jpeg,image/png,image/webp,text/plain,text/markdown',
     icon: ShieldCheck,
-    cta: 'Clean File',
+    cta: 'Clean file',
   },
 ];
 
@@ -125,7 +127,7 @@ function resolveUploadMimeType(file: File): string {
 }
 
 const OUTPUT_FORMATS: Array<{ value: ImageOutputFormat; label: string }> = [
-  { value: 'original', label: 'Keep original' },
+  { value: 'original', label: 'Original' },
   { value: 'webp', label: 'WebP' },
   { value: 'jpeg', label: 'JPEG' },
   { value: 'png', label: 'PNG' },
@@ -148,9 +150,14 @@ interface SelectedFile {
   file: File;
 }
 
+const THEME_STORAGE_KEY = 'fileforge-theme';
+
 export default function App() {
   const [route, setRoute] = useState<'app' | 'terms'>(() =>
     window.location.hash === '#/terms' ? 'terms' : 'app',
+  );
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    document.documentElement.classList.contains('dark'),
   );
   const [operation, setOperation] = useState<JobOperation>('merge-pdf');
   const [files, setFiles] = useState<SelectedFile[]>([]);
@@ -173,6 +180,20 @@ export default function App() {
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage errors (e.g. private mode restrictions)
+    }
+  }, [isDark]);
+
+  useEffect(() => {
     const onHashChange = () => {
       setRoute(window.location.hash === '#/terms' ? 'terms' : 'app');
     };
@@ -193,7 +214,7 @@ export default function App() {
 
   const minFiles = MIN_FILES_BY_OPERATION[operation];
   const maxFiles = MAX_FILES_BY_OPERATION[operation];
-  const isPdfSingleTool =
+  const isSingleFileTool =
     operation === 'recover-pdf' ||
     operation === 'protect-pdf' ||
     operation === 'unlock-pdf' ||
@@ -240,7 +261,7 @@ export default function App() {
       const remainingSlots = maxFiles - files.length;
       if (remainingSlots <= 0) {
         setValidationError(
-          `Maximum of ${maxFiles} ${maxFiles === 1 ? 'file' : 'files'} per job reached.`,
+          `Maximum of ${maxFiles} ${maxFiles === 1 ? 'file' : 'files'} per job reached`,
         );
         return;
       }
@@ -248,21 +269,21 @@ export default function App() {
       for (const file of list) {
         if (accepted.length >= remainingSlots) {
           rejected.push(
-            `Only ${maxFiles} ${maxFiles === 1 ? 'file is' : 'files are'} allowed for this tool.`,
+            `Only ${maxFiles} ${maxFiles === 1 ? 'file is' : 'files are'} allowed for this tool`,
           );
           break;
         }
         if (!allowed.has(resolveUploadMimeType(file))) {
-          rejected.push(`"${file.name}" is not a supported file type.`);
+          rejected.push(`"${file.name}" is not a supported file type`);
           continue;
         }
         if (file.size === 0) {
-          rejected.push(`"${file.name}" is empty.`);
+          rejected.push(`"${file.name}" is empty`);
           continue;
         }
         if (file.size > JOB_LIMITS.MAX_FILE_SIZE_BYTES) {
           rejected.push(
-            `"${file.name}" exceeds ${JOB_LIMITS.MAX_FILE_SIZE_LABEL}.`,
+            `"${file.name}" exceeds ${JOB_LIMITS.MAX_FILE_SIZE_LABEL}`,
           );
           continue;
         }
@@ -282,7 +303,7 @@ export default function App() {
       }
 
       if (rejected.length > 0) {
-        setValidationError(rejected.join(' '));
+        setValidationError(rejected.join('. '));
       }
     },
     [files.length, maxFiles, operation, phase],
@@ -368,55 +389,79 @@ export default function App() {
     }
   };
 
+  const ThemeToggleButton = (
+    <button
+      type="button"
+      onClick={() => setIsDark((prev) => !prev)}
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-panel text-gray-600 transition-colors hover:bg-gray-50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:border-white/10 dark:bg-panel-dark dark:text-gray-300 dark:hover:bg-white/5 dark:hover:text-white"
+    >
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </button>
+  );
+
+  const Header = (
+    <header className="border-b border-gray-200/80 bg-panel/90 backdrop-blur-sm transition-colors dark:border-white/10 dark:bg-panel-dark/90">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
+        <button
+          type="button"
+          onClick={() => navigateTo('app')}
+          className="flex items-center gap-2.5 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        >
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white">
+            <Layers className="h-4 w-4" />
+          </div>
+          <span className="text-base font-semibold tracking-tight text-ink dark:text-ink-dark">
+            FileForge
+          </span>
+        </button>
+
+        <div className="flex items-center gap-3">
+          <span className="hidden font-mono text-xs tabular-nums text-gray-500 dark:text-gray-400 sm:inline-block">
+            Auto-deleted after 24h
+          </span>
+          {ThemeToggleButton}
+        </div>
+      </div>
+    </header>
+  );
+
   if (route === 'terms') {
     return (
-      <div className="min-h-screen bg-surface text-ink">
-        <TermsPage onBack={() => navigateTo('app')} />
+      <div className="flex min-h-screen flex-col bg-surface text-ink transition-colors dark:bg-surface-dark dark:text-ink-dark">
+        {Header}
+        <main className="flex-1">
+          <TermsPage onBack={() => navigateTo('app')} />
+        </main>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface text-ink">
-      {/* Header */}
-      <header className="border-b border-gray-200/80 bg-white/80 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
-          <button
-            type="button"
-            onClick={() => navigateTo('app')}
-            className="flex items-center gap-2.5 text-left"
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-white shadow-sm">
-              <Layers className="h-4 w-4" />
-            </div>
-            <span className="text-base font-semibold tracking-tight text-ink">
-              FileForge
-            </span>
-          </button>
-          <span className="hidden rounded-full border border-gray-200 bg-gray-50 px-3 py-1 font-mono text-xs text-gray-500 sm:inline-block">
-            Auto-deleted after 24h
-          </span>
-        </div>
-      </header>
+    <div className="flex min-h-screen flex-col bg-surface text-ink transition-colors dark:bg-surface-dark dark:text-ink-dark">
+      {Header}
 
       {/* Main Content */}
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-6 py-10 sm:py-14">
-        {/* Hero */}
-        <section className="mb-10 text-center">
-          <HeroGraphic operation={operation} />
-          <h1 className="mt-6 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-            Fast, stateless PDF &amp; image tools
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-8 sm:py-10">
+        {/* Compact Hero */}
+        <section className="mb-8 text-center">
+          <h1 className="text-2xl font-semibold tracking-tight text-ink dark:text-ink-dark sm:text-3xl">
+            Stateless PDF, image &amp; metadata tools
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-gray-600 sm:text-base">
-            Files upload directly to encrypted temporary storage, process in
-            seconds, and automatically expire after 24 hours.
+          <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-gray-600 dark:text-gray-400">
+            Files upload directly to encrypted storage, process in seconds, and
+            expire automatically after 24 hours.
           </p>
+          <div className="mt-4">
+            <HeroGraphic operation={operation} />
+          </div>
         </section>
 
         {/* Tool Selector */}
         <section
           aria-label="Choose a tool"
-          className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          className="mb-6 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4"
         >
           {TOOLS.map((tool) => {
             const Icon = tool.icon;
@@ -427,34 +472,36 @@ export default function App() {
                 type="button"
                 onClick={() => handleSelectTool(tool.id)}
                 disabled={isBusy}
-                className={`group flex flex-col items-start rounded-xl border p-4 text-left transition ${
+                className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                   active
-                    ? 'border-accent bg-accent-soft/70 ring-1 ring-accent/30'
-                    : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/70'
+                    ? 'border-accent bg-accent-soft/80 dark:border-blue-500/60 dark:bg-blue-500/10'
+                    : 'border-gray-200 bg-panel hover:border-gray-300 hover:bg-gray-50/80 dark:border-white/10 dark:bg-panel-dark dark:hover:border-white/20 dark:hover:bg-white/[0.03]'
                 } ${isBusy ? 'cursor-not-allowed opacity-60' : ''}`}
               >
                 <div
-                  className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-lg transition ${
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
                     active
-                      ? 'bg-accent text-white shadow-sm'
-                      : 'bg-gray-100 text-gray-600 group-hover:bg-gray-200/80'
+                      ? 'bg-accent text-white'
+                      : 'bg-gray-100 text-gray-600 dark:bg-white/[0.06] dark:text-gray-300'
                   }`}
                 >
-                  <Icon className="h-[18px] w-[18px]" />
+                  <Icon className="h-4 w-4" />
                 </div>
-                <span className="text-sm font-semibold text-ink">
-                  {tool.label}
-                </span>
-                <span className="mt-1 text-xs leading-relaxed text-gray-500">
-                  {tool.shortDesc}
-                </span>
+                <div className="min-w-0">
+                  <span className="block text-sm font-medium text-ink dark:text-ink-dark">
+                    {tool.label}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-snug text-gray-500 dark:text-gray-400">
+                    {tool.shortDesc}
+                  </span>
+                </div>
               </button>
             );
           })}
         </section>
 
         {/* Workspace Card */}
-        <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+        <section className="rounded-2xl border border-gray-200 bg-panel p-5 dark:border-white/10 dark:bg-panel-dark sm:p-6">
           {/* Dropzone */}
           <div
             onDragOver={(e) => {
@@ -472,10 +519,10 @@ export default function App() {
                 fileInputRef.current?.click();
               }
             }}
-            className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center transition ${
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
               isDraggingOver
-                ? 'border-accent bg-accent-soft/60'
-                : 'border-gray-200 bg-gray-50/50 hover:border-gray-300 hover:bg-gray-50'
+                ? 'border-accent bg-accent-soft/60 dark:border-blue-400 dark:bg-blue-500/10'
+                : 'border-gray-300 bg-gray-50/60 hover:border-gray-400 hover:bg-gray-50 dark:border-white/15 dark:bg-white/[0.02] dark:hover:border-white/25 dark:hover:bg-white/[0.04]'
             } ${isBusy ? 'pointer-events-none opacity-60' : ''}`}
           >
             <input
@@ -491,16 +538,16 @@ export default function App() {
                 e.target.value = '';
               }}
             />
-            <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white shadow-sm">
-              <Upload className="h-5 w-5 text-accent" />
+            <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-panel dark:border-white/10 dark:bg-white/[0.04]">
+              <Upload className="h-4 w-4 text-accent dark:text-blue-400" />
             </div>
-            <p className="text-sm font-medium text-ink">
+            <p className="text-sm font-medium text-ink dark:text-ink-dark">
               Drop {maxFiles === 1 ? 'a file' : 'files'} here or{' '}
-              <span className="text-accent underline decoration-accent/40 underline-offset-2">
+              <span className="text-accent underline decoration-accent/40 underline-offset-2 dark:text-blue-400">
                 browse
               </span>
             </p>
-            <p className="mt-1.5 font-mono text-xs text-gray-500">
+            <p className="mt-1.5 font-mono text-xs tabular-nums text-gray-500 dark:text-gray-400">
               {operation === 'images-to-pdf' || operation === 'compress-image'
                 ? 'JPG, PNG, WebP'
                 : operation === 'clean-metadata'
@@ -515,7 +562,7 @@ export default function App() {
           {validationError && (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
+              className="mt-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{validationError}</span>
@@ -524,16 +571,16 @@ export default function App() {
 
           {/* Compression Options */}
           {operation === 'compress-image' && (
-            <div className="mt-5 grid gap-5 rounded-xl border border-gray-100 bg-gray-50/70 p-4 sm:grid-cols-2">
+            <div className="mt-5 grid gap-5 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-white/5 dark:bg-white/[0.02] sm:grid-cols-2">
               <div>
                 <div className="mb-2 flex items-center justify-between">
                   <label
                     htmlFor="quality-slider"
-                    className="text-xs font-semibold text-gray-700"
+                    className="text-xs font-medium text-gray-700 dark:text-gray-300"
                   >
                     Compression quality
                   </label>
-                  <span className="rounded bg-white px-2 py-0.5 font-mono text-xs font-medium text-accent shadow-sm ring-1 ring-gray-200">
+                  <span className="rounded bg-panel px-2 py-0.5 font-mono text-xs font-medium tabular-nums text-accent ring-1 ring-gray-200 dark:bg-white/[0.06] dark:text-blue-400 dark:ring-white/10">
                     {quality}%
                   </span>
                 </div>
@@ -548,14 +595,14 @@ export default function App() {
                   onChange={(e) => setQuality(Number(e.target.value))}
                   className="quality-slider"
                 />
-                <div className="mt-1.5 flex justify-between font-mono text-[10px] text-gray-400">
+                <div className="mt-1.5 flex justify-between font-mono text-[11px] text-gray-500 dark:text-gray-400">
                   <span>Smaller size</span>
                   <span>Higher detail</span>
                 </div>
               </div>
 
               <div>
-                <span className="mb-2 block text-xs font-semibold text-gray-700">
+                <span className="mb-2 block text-xs font-medium text-gray-700 dark:text-gray-300">
                   Output format
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -565,10 +612,10 @@ export default function App() {
                       type="button"
                       disabled={isBusy}
                       onClick={() => setOutputFormat(fmt.value)}
-                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                      className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
                         outputFormat === fmt.value
-                          ? 'border-accent bg-accent text-white shadow-sm'
-                          : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                          ? 'border-accent bg-accent text-white'
+                          : 'border-gray-200 bg-panel text-gray-600 hover:border-gray-300 dark:border-white/10 dark:bg-white/[0.04] dark:text-gray-300 dark:hover:border-white/20'
                       }`}
                     >
                       {fmt.label}
@@ -590,11 +637,11 @@ export default function App() {
 
           {/* Password Options for Protect / Unlock PDF */}
           {(operation === 'protect-pdf' || operation === 'unlock-pdf') && (
-            <div className="mt-5 grid gap-4 rounded-xl border border-gray-100 bg-gray-50/70 p-4 sm:grid-cols-2">
+            <div className="mt-5 grid gap-4 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-white/5 dark:bg-white/[0.02] sm:grid-cols-2">
               <div className={operation === 'unlock-pdf' ? 'sm:col-span-2' : ''}>
                 <label
                   htmlFor="pdf-password"
-                  className="mb-1.5 block text-xs font-semibold text-gray-700"
+                  className="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
                 >
                   {operation === 'protect-pdf'
                     ? 'Set PDF password'
@@ -613,13 +660,13 @@ export default function App() {
                         ? 'Enter a strong password'
                         : 'Leave blank if only editing-restricted'
                     }
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 pr-10 text-sm text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+                    className="w-full rounded-lg border border-gray-200 bg-panel px-3 py-2 pr-10 text-sm text-ink outline-none transition-colors placeholder:text-gray-400 focus:border-accent focus:ring-2 focus:ring-accent/20 dark:border-white/10 dark:bg-surface-dark dark:text-ink-dark dark:placeholder:text-gray-500"
                   />
                   <button
                     type="button"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 transition-colors hover:text-gray-600 focus-visible:outline-none dark:hover:text-gray-200"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -634,7 +681,7 @@ export default function App() {
                 <div>
                   <label
                     htmlFor="pdf-password-confirm"
-                    className="mb-1.5 block text-xs font-semibold text-gray-700"
+                    className="mb-1.5 block text-xs font-medium text-gray-700 dark:text-gray-300"
                   >
                     Confirm password
                   </label>
@@ -646,11 +693,11 @@ export default function App() {
                     disabled={isBusy}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Re-enter password"
-                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+                    className="w-full rounded-lg border border-gray-200 bg-panel px-3 py-2 text-sm text-ink outline-none transition-colors placeholder:text-gray-400 focus:border-accent focus:ring-2 focus:ring-accent/20 dark:border-white/10 dark:bg-surface-dark dark:text-ink-dark dark:placeholder:text-gray-500"
                   />
                   {confirmPassword.length > 0 && pdfPassword !== confirmPassword && (
-                    <p className="mt-1 text-xs text-red-600">
-                      Passwords do not match.
+                    <p className="mt-1 text-xs text-red-600 dark:text-red-400">
+                      Passwords do not match
                     </p>
                   )}
                 </div>
@@ -662,9 +709,11 @@ export default function App() {
           {files.length > 0 && (
             <div className="mt-5">
               <div className="mb-2.5 flex items-center justify-between">
-                <p className="text-xs font-semibold text-gray-700">
+                <p className="text-xs font-medium tabular-nums text-gray-700 dark:text-gray-300">
                   {files.length} {files.length === 1 ? 'file' : 'files'} queued
-                  {!isPdfSingleTool && operation !== 'compress-image' && files.length > 1
+                  {!isSingleFileTool &&
+                  operation !== 'compress-image' &&
+                  files.length > 1
                     ? ' — drag to reorder'
                     : ''}
                 </p>
@@ -675,18 +724,22 @@ export default function App() {
                       setFiles([]);
                       resetJobState();
                     }}
-                    className="text-xs font-medium text-gray-500 transition hover:text-red-600"
+                    className="text-xs font-medium text-gray-500 transition-colors hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400"
                   >
                     Clear all
                   </button>
                 )}
               </div>
 
-              <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
+              <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-panel dark:divide-white/5 dark:border-white/10 dark:bg-surface-dark/50">
                 {files.map((item, idx) => (
                   <li
                     key={item.id}
-                    draggable={!isBusy && !isPdfSingleTool && operation !== 'compress-image'}
+                    draggable={
+                      !isBusy &&
+                      !isSingleFileTool &&
+                      operation !== 'compress-image'
+                    }
                     onDragStart={() => setDragIndex(idx)}
                     onDragOver={(e) => {
                       if (dragIndex !== null && dragIndex !== idx) {
@@ -701,65 +754,69 @@ export default function App() {
                       }
                     }}
                     onDragEnd={() => setDragIndex(null)}
-                    className={`flex items-center gap-3 px-3.5 py-2.5 transition ${
-                      dragIndex === idx ? 'bg-accent-soft/60 opacity-70' : ''
+                    className={`flex items-center gap-3 px-3.5 py-2.5 transition-colors ${
+                      dragIndex === idx
+                        ? 'bg-accent-soft/60 opacity-70 dark:bg-blue-500/10'
+                        : ''
                     }`}
                   >
-                    {!isPdfSingleTool && operation !== 'compress-image' && (
+                    {!isSingleFileTool && operation !== 'compress-image' && (
                       <GripVertical
-                        className="h-4 w-4 shrink-0 cursor-grab text-gray-300 active:cursor-grabbing"
+                        className="h-4 w-4 shrink-0 cursor-grab text-gray-300 active:cursor-grabbing dark:text-gray-600"
                         aria-hidden="true"
                       />
                     )}
 
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-white/[0.06] dark:text-gray-400">
                       {item.file.type === 'application/pdf' ? (
-                        <FileText className="h-4 w-4 text-red-500" />
+                        <FileText className="h-4 w-4" />
                       ) : (
-                        <ImageIcon className="h-4 w-4 text-blue-500" />
+                        <ImageIcon className="h-4 w-4" />
                       )}
                     </div>
 
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-ink">
+                      <p className="truncate text-sm font-medium text-ink dark:text-ink-dark">
                         {item.file.name}
                       </p>
-                      <p className="font-mono text-xs text-gray-400">
+                      <p className="font-mono text-xs tabular-nums text-gray-500 dark:text-gray-400">
                         {formatBytes(item.file.size)}
                       </p>
                     </div>
 
                     {!isBusy && (
                       <div className="flex items-center gap-1">
-                        {!isPdfSingleTool && operation !== 'compress-image' && files.length > 1 && (
-                          <>
-                            <button
-                              type="button"
-                              aria-label={`Move ${item.file.name} up`}
-                              disabled={idx === 0}
-                              onClick={() => moveFile(idx, idx - 1)}
-                              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30"
-                            >
-                              <ArrowUp className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label={`Move ${item.file.name} down`}
-                              disabled={idx === files.length - 1}
-                              onClick={() => moveFile(idx, idx + 1)}
-                              className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30"
-                            >
-                              <ArrowDown className="h-3.5 w-3.5" />
-                            </button>
-                          </>
-                        )}
+                        {!isSingleFileTool &&
+                          operation !== 'compress-image' &&
+                          files.length > 1 && (
+                            <>
+                              <button
+                                type="button"
+                                aria-label={`Move ${item.file.name} up`}
+                                disabled={idx === 0}
+                                onClick={() => moveFile(idx, idx - 1)}
+                                className="rounded p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 dark:hover:bg-white/10 dark:hover:text-gray-200"
+                              >
+                                <ArrowUp className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                aria-label={`Move ${item.file.name} down`}
+                                disabled={idx === files.length - 1}
+                                onClick={() => moveFile(idx, idx + 1)}
+                                className="rounded p-1 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 dark:hover:bg-white/10 dark:hover:text-gray-200"
+                              >
+                                <ArrowDown className="h-4 w-4" />
+                              </button>
+                            </>
+                          )}
                         <button
                           type="button"
                           aria-label={`Remove ${item.file.name}`}
                           onClick={() => handleRemoveFile(item.id)}
-                          className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-red-600"
+                          className="rounded p-1 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
                     )}
@@ -771,24 +828,24 @@ export default function App() {
 
           {/* Status & Progress Panel */}
           {isBusy && (
-            <div className="mt-5 rounded-xl border border-blue-100 bg-accent-soft/60 p-4 animate-fade-in-up">
-              <div className="flex items-center justify-between text-xs font-medium text-ink">
+            <div className="mt-5 rounded-xl border border-blue-200/70 bg-accent-soft/60 p-4 animate-fade-in-up dark:border-blue-500/30 dark:bg-blue-500/10">
+              <div className="flex items-center justify-between text-xs font-medium text-ink dark:text-ink-dark">
                 <span className="inline-flex items-center gap-2">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-accent dark:text-blue-400" />
                   {phase === 'initializing' && 'Preparing secure upload…'}
                   {phase === 'uploading' &&
                     `Uploading files directly to S3 (${uploadProgress}%)…`}
                   {phase === 'starting' && 'Starting worker job…'}
                   {phase === 'processing' && 'Processing your files…'}
                 </span>
-                <span className="font-mono text-accent">
+                <span className="font-mono tabular-nums text-accent dark:text-blue-400">
                   {phase === 'uploading' ? `${uploadProgress}%` : ''}
                 </span>
               </div>
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-blue-100">
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-blue-100 dark:bg-blue-950">
                 {phase === 'uploading' ? (
                   <div
-                    className="h-full rounded-full bg-accent transition-all duration-200"
+                    className="h-full rounded-full bg-accent transition-[transform] duration-200"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 ) : (
@@ -799,14 +856,14 @@ export default function App() {
           )}
 
           {phase === 'completed' && result?.downloadUrl && (
-            <div className="mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center animate-fade-in-up">
+            <div className="mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 animate-fade-in-up dark:border-emerald-500/30 dark:bg-emerald-500/10 sm:flex-row sm:items-center">
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                 <div>
-                  <p className="text-sm font-semibold text-emerald-900">
+                  <p className="text-sm font-medium text-emerald-900 dark:text-emerald-200">
                     Your file is ready
                   </p>
-                  <p className="mt-0.5 font-mono text-xs text-emerald-700">
+                  <p className="mt-0.5 font-mono text-xs tabular-nums text-emerald-700 dark:text-emerald-300">
                     {result.fileName}
                     {result.fileSize ? ` · ${formatBytes(result.fileSize)}` : ''}
                   </p>
@@ -816,7 +873,7 @@ export default function App() {
                 <a
                   href={result.downloadUrl}
                   download={result.fileName}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 sm:flex-none"
+                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 sm:flex-none"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download
@@ -827,7 +884,7 @@ export default function App() {
                     setFiles([]);
                     resetJobState();
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-medium text-emerald-800 transition hover:bg-emerald-50"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-panel px-3 py-2 text-xs font-medium text-emerald-800 transition-colors hover:bg-emerald-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-emerald-500/30 dark:bg-transparent dark:text-emerald-200 dark:hover:bg-emerald-500/10"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   New job
@@ -839,19 +896,21 @@ export default function App() {
           {phase === 'failed' && jobError && (
             <div
               role="alert"
-              className="mt-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 animate-fade-in-up"
+              className="mt-5 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 animate-fade-in-up dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200"
             >
               <div className="flex items-start gap-2.5">
-                <AlertCircle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-red-600" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
                 <div>
-                  <p className="font-semibold">Processing failed</p>
-                  <p className="mt-0.5 text-xs text-red-700">{jobError}</p>
+                  <p className="font-medium">Processing failed</p>
+                  <p className="mt-0.5 text-xs text-red-700 dark:text-red-300">
+                    {jobError}
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={resetJobState}
-                className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100"
+                className="shrink-0 rounded-lg border border-red-200 bg-panel px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 dark:border-red-500/30 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-500/15"
               >
                 Dismiss
               </button>
@@ -859,21 +918,21 @@ export default function App() {
           )}
 
           {/* Action Bar */}
-          <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-gray-100 pt-5 sm:flex-row">
-            <p className="text-xs text-gray-500">
+          <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-gray-100 pt-5 dark:border-white/5 sm:flex-row">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               {files.length < minFiles
-                ? `Add at least ${minFiles} ${minFiles === 1 ? 'file' : 'files'} to continue.`
+                ? `Add at least ${minFiles} ${minFiles === 1 ? 'file' : 'files'} to continue`
                 : operation === 'protect-pdf' && !passwordReady
-                  ? 'Enter and confirm a matching password to continue.'
+                  ? 'Enter and confirm a matching password to continue'
                   : operation === 'compress-image' && files.length > 1
-                    ? 'Multiple compressed images will download as a single .zip.'
-                    : 'Ready to process.'}
+                    ? 'Multiple compressed images will download as a single .zip'
+                    : 'Ready to process'}
             </p>
             <button
               type="button"
               onClick={handleStartJob}
               disabled={!canSubmit}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-white/10 dark:disabled:text-gray-500 sm:w-auto"
             >
               {isBusy ? (
                 <>
@@ -889,17 +948,15 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-gray-200/80 bg-white/60">
-        <div className="mx-auto flex max-w-4xl flex-col items-center justify-between gap-3 px-6 py-6 text-xs text-gray-500 sm:flex-row">
-          <p>
-            FileForge · Serverless on AWS Lambda &amp; S3 (ap-south-1)
-          </p>
+      <footer className="border-t border-gray-200/80 bg-panel/60 dark:border-white/10 dark:bg-panel-dark/60">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-6 py-5 text-xs text-gray-500 dark:text-gray-400 sm:flex-row">
+          <p>FileForge · Serverless on AWS Lambda &amp; S3 (ap-south-1)</p>
           <button
             type="button"
             onClick={() => navigateTo('terms')}
-            className="font-medium text-gray-600 underline decoration-gray-300 underline-offset-2 transition hover:text-ink"
+            className="font-medium text-gray-600 underline decoration-gray-300 underline-offset-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 dark:text-gray-300 dark:decoration-white/20 dark:hover:text-white"
           >
-            Terms &amp; Privacy Policy
+            Terms &amp; privacy policy
           </button>
         </div>
       </footer>
