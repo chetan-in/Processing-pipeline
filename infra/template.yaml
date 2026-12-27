@@ -270,7 +270,7 @@ Resources:
 
   # ---------------------------------------------------------------------------
   # Watermark Eraser Worker Lambda (Python OpenCV container, arm64)
-  # Triggered by uploads/*/watermark-manifest.json
+  # Triggered by uploads/*/watermark.json
   # ---------------------------------------------------------------------------
   WatermarkWorkerFunction:
     Type: AWS::Serverless::Function
@@ -310,7 +310,7 @@ Resources:
                   - Name: prefix
                     Value: uploads/
                   - Name: suffix
-                    Value: watermark-manifest.json
+                    Value: watermark.json
     Metadata:
       DockerContext: ../backend/watermark-worker
       Dockerfile: Dockerfile

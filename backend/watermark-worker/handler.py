@@ -15,7 +15,7 @@ import numpy as np
 s3 = boto3.client("s3")
 
 MAX_OUTPUT_STEM_LENGTH = 80
-MANIFEST_KEY_RE = re.compile(r"^uploads/([^/]+)/watermark-manifest\.json$")
+MANIFEST_KEY_RE = re.compile(r"^uploads/([^/]+)/watermark\.json$")
 
 
 class JobProcessingError(Exception):

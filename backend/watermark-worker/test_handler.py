@@ -6,7 +6,7 @@ from handler import build_output_filename, extract_job_id, resolve_format
 class WatermarkWorkerTests(unittest.TestCase):
     def test_extract_job_id(self) -> None:
         self.assertEqual(
-            extract_job_id("uploads/550e8400-e29b-41d4-a716-446655440000/watermark-manifest.json"),
+            extract_job_id("uploads/550e8400-e29b-41d4-a716-446655440000/watermark.json"),
             "550e8400-e29b-41d4-a716-446655440000",
         )
         self.assertIsNone(extract_job_id("uploads/abc/manifest.json"))
