@@ -111,7 +111,11 @@ async function handleInitJob(
     }),
   );
 
-  const manifestKey = `uploads/${jobId}/manifest.json`;
+  const manifestFileName =
+    operation === 'remove-watermark'
+      ? 'watermark-manifest.json'
+      : 'manifest.json';
+  const manifestKey = `uploads/${jobId}/${manifestFileName}`;
   const manifestUploadUrl = await getSignedUrl(
     s3,
     new PutObjectCommand({

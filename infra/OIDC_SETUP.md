@@ -48,6 +48,7 @@ Attach deployment permissions scoped to CloudFormation, S3, Lambda, API Gateway,
 - `lambda:*` (for `file-utility-*`)
 - `apigateway:*`
 - `cloudfront:*`
+- `ecr:*` *(needed for the Phase 10B Python OpenCV `WatermarkWorkerFunction` container image pushed via `sam deploy --resolve-image-repos`)*
 - `iam:CreateRole`, `iam:DeleteRole`, `iam:AttachRolePolicy`, `iam:DetachRolePolicy`, `iam:PutRolePolicy`, `iam:DeleteRolePolicy`, `iam:GetRole`, `iam:GetRolePolicy`, `iam:PassRole`, `iam:TagRole`
 
 ## 3. Add GitHub Repository Secret

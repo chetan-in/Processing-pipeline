@@ -5,7 +5,10 @@ export type JobOperation =
   | 'recover-pdf'
   | 'protect-pdf'
   | 'unlock-pdf'
-  | 'clean-metadata';
+  | 'clean-metadata'
+  | 'remove-watermark';
+
+export type InpaintMethod = 'telea' | 'ns';
 
 export type ImageOutputFormat =
   | 'original'
@@ -41,6 +44,7 @@ export const ALLOWED_MIME_TYPES: Record<JobOperation, readonly string[]> = {
     'text/plain',
     'text/markdown',
   ],
+  'remove-watermark': ['image/jpeg', 'image/png', 'image/webp'],
 } as const;
 
 export const MIN_FILES_BY_OPERATION: Record<JobOperation, number> = {
@@ -51,6 +55,7 @@ export const MIN_FILES_BY_OPERATION: Record<JobOperation, number> = {
   'protect-pdf': 1,
   'unlock-pdf': 1,
   'clean-metadata': 1,
+  'remove-watermark': 2,
 } as const;
 
 export const MAX_FILES_BY_OPERATION: Record<JobOperation, number> = {
@@ -61,6 +66,7 @@ export const MAX_FILES_BY_OPERATION: Record<JobOperation, number> = {
   'protect-pdf': 1,
   'unlock-pdf': 1,
   'clean-metadata': 1,
+  'remove-watermark': 2,
 } as const;
 
 export interface JobOptions {
@@ -70,6 +76,10 @@ export interface JobOptions {
   outputFormat?: ImageOutputFormat;
   /** Password used for protect-pdf (required) or unlock-pdf (optional for owner-restricted PDFs). */
   password?: string;
+  /** OpenCV inpainting algorithm for remove-watermark. */
+  inpaintMethod?: InpaintMethod;
+  /** OpenCV inpainting radius (1-15) for remove-watermark. */
+  inpaintRadius?: number;
 }
 
 export interface InitJobFileRequest {
