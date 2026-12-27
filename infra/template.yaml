@@ -14,7 +14,6 @@ Parameters:
 
 Globals:
   Function:
-    Runtime: nodejs20.x
     Architectures:
       - arm64
     Tracing: Active
@@ -182,6 +181,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub 'file-utility-api-${Environment}'
+      Runtime: nodejs20.x
       CodeUri: ../backend/api/dist
       Handler: handler.handler
       MemorySize: 256
@@ -232,6 +232,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: !Sub 'file-utility-worker-${Environment}'
+      Runtime: nodejs20.x
       CodeUri: ../backend/worker/dist
       Handler: handler.handler
       MemorySize: 2048
