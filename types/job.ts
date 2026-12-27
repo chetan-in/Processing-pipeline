@@ -4,7 +4,8 @@ export type JobOperation =
   | 'compress-image'
   | 'recover-pdf'
   | 'protect-pdf'
-  | 'unlock-pdf';
+  | 'unlock-pdf'
+  | 'clean-metadata';
 
 export type ImageOutputFormat =
   | 'original'
@@ -32,6 +33,14 @@ export const ALLOWED_MIME_TYPES: Record<JobOperation, readonly string[]> = {
   'recover-pdf': ['application/pdf'],
   'protect-pdf': ['application/pdf'],
   'unlock-pdf': ['application/pdf'],
+  'clean-metadata': [
+    'application/pdf',
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'text/plain',
+    'text/markdown',
+  ],
 } as const;
 
 export const MIN_FILES_BY_OPERATION: Record<JobOperation, number> = {
@@ -41,6 +50,7 @@ export const MIN_FILES_BY_OPERATION: Record<JobOperation, number> = {
   'recover-pdf': 1,
   'protect-pdf': 1,
   'unlock-pdf': 1,
+  'clean-metadata': 1,
 } as const;
 
 export const MAX_FILES_BY_OPERATION: Record<JobOperation, number> = {
@@ -50,6 +60,7 @@ export const MAX_FILES_BY_OPERATION: Record<JobOperation, number> = {
   'recover-pdf': 1,
   'protect-pdf': 1,
   'unlock-pdf': 1,
+  'clean-metadata': 1,
 } as const;
 
 export interface JobOptions {

@@ -558,3 +558,142 @@ export async function processUnlockPdf(
     contentType: 'application/pdf',
   };
 }
+
+// Deterministic Layer-A invisible Unicode / steganographic watermark stripper
+const INVISIBLE_UNICODE_REGEX =
+  /[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]|\p{Cf}|[\u{E0000}-\u{E007F}]/gu;
+
+const EXOTIC_SPACE_REGEX =
+  /[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g;
+
+export function stripInvisibleUnicode(text: string): {
+  cleaned: string;
+  removedCount: number;
+} {
+  let removedCount = 0;
+
+  const withoutInvisible = text.replace(INVISIBLE_UNICODE_REGEX, () => {
+    removedCount++;
+    return '';
+  });
+
+  const cleaned = withoutInvisible.replace(EXOTIC_SPACE_REGEX, () => {
+    removedCount++;
+    return ' ';
+  });
+
+  return { cleaned, removedCount };
+}
+
+export async function processCleanMetadata(
+  localPaths: string[],
+  manifest: JobManifest,
+  workspace: JobWorkspace,
+): Promise<ProcessResult> {
+  const filePath = localPaths[0];
+  const fileMeta = manifest.files[0];
+  const originalName = fileMeta?.originalName ?? 'file';
+  const mimeType = fileMeta?.mimeType ?? 'application/octet-stream';
+
+  if (mimeType === 'text/plain' || mimeType === 'text/markdown') {
+    const raw = await readFile(filePath, 'utf8');
+    const { cleaned } = stripInvisibleUnicode(raw);
+    const ext =
+      mimeType === 'text/markdown' || originalName.toLowerCase().endsWith('.md')
+        ? 'md'
+        : 'txt';
+    const outputFileName = `result.${ext}`;
+    const outputPath = workspace.filePath(outputFileName);
+    await writeFile(outputPath, cleaned, 'utf8');
+
+    return {
+      filePath: outputPath,
+      outputFileName,
+      downloadFileName: buildOutputFileName([originalName], ext, 'cleaned'),
+      contentType: `${mimeType}; charset=utf-8`,
+    };
+  }
+
+  if (mimeType === 'application/pdf') {
+    const bytes = await readFile(filePath);
+    let sourcePdf: PDFDocument;
+    try {
+      sourcePdf = await PDFDocument.load(bytes);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message.toLowerCase().includes('encrypted')) {
+        throw new JobProcessingError(
+          'PDF_ENCRYPTED',
+          `"${originalName}" is password-protected. Unlock it before cleaning metadata.`,
+        );
+      }
+      throw new JobProcessingError(
+        'INVALID_PDF',
+        `"${originalName}" could not be read as a valid PDF file.`,
+      );
+    }
+
+    // Rebuilding into a fresh document strips XMP metadata streams and legacy Info entries
+    const cleanPdf = await PDFDocument.create({ updateMetadata: false });
+    const pages = await cleanPdf.copyPages(sourcePdf, sourcePdf.getPageIndices());
+    for (const page of pages) {
+      cleanPdf.addPage(page);
+    }
+    cleanPdf.setTitle('');
+    cleanPdf.setAuthor('');
+    cleanPdf.setSubject('');
+    cleanPdf.setKeywords([]);
+    cleanPdf.setProducer('');
+    cleanPdf.setCreator('');
+
+    const outputPath = workspace.filePath('result.pdf');
+    await writeFile(outputPath, await cleanPdf.save());
+
+    return {
+      filePath: outputPath,
+      outputFileName: 'result.pdf',
+      downloadFileName: buildOutputFileName([originalName], 'pdf', 'cleaned'),
+      contentType: 'application/pdf',
+    };
+  }
+
+  if (
+    mimeType === 'image/jpeg' ||
+    mimeType === 'image/png' ||
+    mimeType === 'image/webp'
+  ) {
+    const targetFormat = resolveTargetFormat(mimeType, 'original');
+    const { ext, contentType } = getMimeForFormat(targetFormat);
+    const outputFileName = `result.${ext}`;
+    const outputPath = workspace.filePath(outputFileName);
+
+    try {
+      // sharp strips EXIF, XMP, IPTC, GPS, and C2PA metadata by default when .keepMetadata() is omitted
+      const pipeline = sharp(filePath).rotate();
+      if (targetFormat === 'jpeg') {
+        await pipeline.jpeg({ quality: 92, mozjpeg: true }).toFile(outputPath);
+      } else if (targetFormat === 'png') {
+        await pipeline.png({ compressionLevel: 9 }).toFile(outputPath);
+      } else {
+        await pipeline.webp({ quality: 92 }).toFile(outputPath);
+      }
+    } catch {
+      throw new JobProcessingError(
+        'INVALID_IMAGE',
+        `"${originalName}" could not be decoded as a valid image.`,
+      );
+    }
+
+    return {
+      filePath: outputPath,
+      outputFileName,
+      downloadFileName: buildOutputFileName([originalName], ext, 'cleaned'),
+      contentType,
+    };
+  }
+
+  throw new JobProcessingError(
+    'UNSUPPORTED_MIME_TYPE',
+    `Unsupported file type "${mimeType}" for metadata cleaning.`,
+  );
+}

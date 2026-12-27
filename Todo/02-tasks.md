@@ -75,10 +75,10 @@
 
 ## Phase 10: Watermark Removal (Invisible AI Marks & Visible Eraser)
 ### 10A: Invisible AI Watermark & Metadata Cleaner (`clean-metadata` — fits existing Node.js Lambda)
-- [ ] Add `clean-metadata` operation to `types/job.ts`, API validation, and Worker Lambda (zero extra infra).
-- [ ] **Images (JPG, PNG, WebP):** Re-encode via `sharp` without `.keepMetadata()` to strip EXIF, XMP, IPTC, and C2PA provenance tags (`_cleaned.<ext>`).
-- [ ] **PDFs:** Strip document metadata / Info dictionary / XMP streams via `@cantoo/pdf-lib` (`_cleaned.pdf`).
-- [ ] **Text / Markdown (`.txt`, `.md`):** Port deterministic Layer A Unicode stripper from `guillaumemeyer/watermarks-remover` (zero-width spaces, bidi overrides, exotic spaces, tag chars).
+- [x] Add `clean-metadata` operation to `types/job.ts`, API validation, and Worker Lambda (zero extra infra).
+- [x] **Images (JPG, PNG, WebP):** Re-encode via `sharp` without `.keepMetadata()` to strip EXIF, XMP, IPTC, and C2PA provenance tags (`_cleaned.<ext>`).
+- [x] **PDFs:** Strip document metadata / Info dictionary / XMP streams via `@cantoo/pdf-lib` (`_cleaned.pdf`).
+- [x] **Text / Markdown (`.txt`, `.md`):** Port deterministic Layer A Unicode stripper from `guillaumemeyer/watermarks-remover` (zero-width spaces, bidi overrides, exotic spaces, tag chars).
 - [ ] Optional upgrade: deploy a separate Python container Lambda (ECR + `exiftool` + `qpdf`) running the exact upstream `guillaumemeyer/watermarks-remover` repo for deep container scrubbing & Office files.
 
 ### 10B: Visible Image Watermark Eraser (`remove-watermark` — brush mask + inpainting)

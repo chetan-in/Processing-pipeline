@@ -12,6 +12,7 @@ import type {
 } from '../../../types/job';
 import {
   JobProcessingError,
+  processCleanMetadata,
   processCompressImages,
   processImagesToPdf,
   processMergePdf,
@@ -154,6 +155,9 @@ async function handleRecord(bucket: string, rawKey: string): Promise<void> {
           break;
         case 'unlock-pdf':
           result = await processUnlockPdf(localPaths, manifest, workspace);
+          break;
+        case 'clean-metadata':
+          result = await processCleanMetadata(localPaths, manifest, workspace);
           break;
         default:
           throw new JobProcessingError(

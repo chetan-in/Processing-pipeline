@@ -201,4 +201,31 @@ describe('validateInitJobRequest', () => {
     });
     assert.equal(unlockBlankOk.ok, true);
   });
+
+  it('validates clean-metadata accepts pdf, images, txt, and md (max 1 file)', () => {
+    for (const entry of [
+      { name: 'doc.pdf', mimeType: 'application/pdf', size: 1000 },
+      { name: 'a.jpg', mimeType: 'image/jpeg', size: 1000 },
+      { name: 'b.png', mimeType: 'image/png', size: 1000 },
+      { name: 'c.webp', mimeType: 'image/webp', size: 1000 },
+      { name: 'note.txt', mimeType: 'text/plain', size: 1000 },
+      { name: 'readme.md', mimeType: 'text/markdown', size: 1000 },
+    ]) {
+      const res = validateInitJobRequest({
+        operation: 'clean-metadata',
+        files: [entry],
+      });
+      assert.equal(res.ok, true, `expected ${entry.name} to be valid`);
+    }
+
+    const tooMany = validateInitJobRequest({
+      operation: 'clean-metadata',
+      files: [
+        { name: 'a.txt', mimeType: 'text/plain', size: 100 },
+        { name: 'b.txt', mimeType: 'text/plain', size: 100 },
+      ],
+    });
+    assert.equal(tooMany.ok, false);
+    if (!tooMany.ok) assert.equal(tooMany.code, 'TOO_MANY_FILES');
+  });
 });

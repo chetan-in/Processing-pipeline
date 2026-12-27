@@ -89,20 +89,28 @@ function uploadFileWithProgress(
 export async function runUploadPipeline(params: {
   operation: InitJobRequest['operation'];
   files: File[];
+  mimeTypes?: string[];
   options?: JobOptions;
   onUploadProgress: (percent: number) => void;
   onPhaseChange: (phase: 'initializing' | 'uploading' | 'starting' | 'processing') => void;
   signal?: AbortSignal;
 }): Promise<string> {
-  const { operation, files, options, onUploadProgress, onPhaseChange, signal } =
-    params;
+  const {
+    operation,
+    files,
+    mimeTypes,
+    options,
+    onUploadProgress,
+    onPhaseChange,
+    signal,
+  } = params;
 
   onPhaseChange('initializing');
   const initResponse = await initJob({
     operation,
-    files: files.map((file) => ({
+    files: files.map((file, idx) => ({
       name: file.name,
-      mimeType: file.type,
+      mimeType: mimeTypes?.[idx] ?? file.type,
       size: file.size,
     })),
     options,

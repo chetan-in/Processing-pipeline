@@ -8,12 +8,14 @@ import type { ImageOutputFormat, JobManifest } from '../../../types/job';
 import {
   buildOutputFileName,
   JobProcessingError,
+  processCleanMetadata,
   processCompressImages,
   processImagesToPdf,
   processMergePdf,
   processProtectPdf,
   processRecoverPdf,
   processUnlockPdf,
+  stripInvisibleUnicode,
 } from './processors';
 import { withJobWorkspace } from './workspace';
 
@@ -415,6 +417,93 @@ describe('processProtectPdf & processUnlockPdf', () => {
         (err: unknown) =>
           err instanceof JobProcessingError && err.code === 'PDF_ENCRYPTED',
       );
+    });
+  });
+});
+
+describe('processCleanMetadata & stripInvisibleUnicode', () => {
+  it('strips zero-width chars, bidi overrides, tag chars, and exotic spaces', () => {
+    const dirty = 'Hello\u200B\u200D\u202E\uFEFF\u00AD\u{E0041}world\u00A0test\u3000end';
+    const { cleaned, removedCount } = stripInvisibleUnicode(dirty);
+    assert.equal(cleaned, 'Helloworld test end');
+    assert.ok(removedCount >= 8);
+  });
+
+  it('cleans invisible Unicode from markdown files', async () => {
+    await withJobWorkspace('test-clean-md', async (ws) => {
+      const mdPath = ws.filePath('in.md');
+      await writeFile(mdPath, '# Title\u200B\n\nSome\u00A0text\u2060 here.', 'utf8');
+      const manifest = makeManifest('test-clean-md', 'clean-metadata', [
+        { originalName: 'notes.md', mimeType: 'text/markdown' },
+      ]);
+
+      const result = await processCleanMetadata([mdPath], manifest, ws);
+      assert.equal(result.outputFileName, 'result.md');
+      assert.equal(result.downloadFileName, 'notes_cleaned.md');
+      assert.equal(
+        await readFile(result.filePath, 'utf8'),
+        '# Title\n\nSome text here.',
+      );
+    });
+  });
+
+  it('strips PDF document metadata fields', async () => {
+    await withJobWorkspace('test-clean-pdf', async (ws) => {
+      const doc = await PDFDocument.create();
+      doc.addPage([200, 200]);
+      doc.setTitle('Secret Title');
+      doc.setAuthor('AI Generator');
+      doc.setKeywords(['watermark', 'provenance']);
+      doc.setCreator('TestApp');
+      const pdfPath = ws.filePath('in.pdf');
+      await writeFile(pdfPath, await doc.save());
+
+      const manifest = makeManifest('test-clean-pdf', 'clean-metadata', [
+        { originalName: 'draft.pdf', mimeType: 'application/pdf' },
+      ]);
+
+      const result = await processCleanMetadata([pdfPath], manifest, ws);
+      assert.equal(result.downloadFileName, 'draft_cleaned.pdf');
+
+      const cleaned = await PDFDocument.load(await readFile(result.filePath));
+      assert.equal(cleaned.getPageCount(), 1);
+      assert.equal(cleaned.getTitle(), '');
+      assert.equal(cleaned.getAuthor(), '');
+      assert.equal(cleaned.getCreator(), '');
+      assert.equal(cleaned.getKeywords(), '');
+    });
+  });
+
+  it('strips EXIF/XMP metadata from images', async () => {
+    await withJobWorkspace('test-clean-img', async (ws) => {
+      const withExif = await sharp({
+        create: {
+          width: 24,
+          height: 24,
+          channels: 3,
+          background: { r: 20, g: 40, b: 80 },
+        },
+      })
+        .withMetadata({ exif: { IFD0: { Software: 'SecretAIModel 1.0' } } })
+        .jpeg()
+        .toBuffer();
+
+      const imgPath = ws.filePath('in.jpg');
+      await writeFile(imgPath, withExif);
+      const beforeMeta = await sharp(imgPath).metadata();
+      assert.ok(beforeMeta.exif, 'expected sample JPEG to have EXIF metadata');
+
+      const manifest = makeManifest('test-clean-img', 'clean-metadata', [
+        { originalName: 'shot.jpg', mimeType: 'image/jpeg' },
+      ]);
+
+      const result = await processCleanMetadata([imgPath], manifest, ws);
+      assert.equal(result.outputFileName, 'result.jpg');
+      assert.equal(result.downloadFileName, 'shot_cleaned.jpg');
+
+      const afterMeta = await sharp(result.filePath).metadata();
+      assert.equal(afterMeta.exif, undefined);
+      assert.equal(afterMeta.xmp, undefined);
     });
   });
 });

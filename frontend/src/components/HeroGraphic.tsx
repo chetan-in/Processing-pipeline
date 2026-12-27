@@ -92,13 +92,14 @@ export function HeroGraphic({ operation }: HeroGraphicProps) {
 
       {(operation === 'recover-pdf' ||
         operation === 'protect-pdf' ||
-        operation === 'unlock-pdf') && (
+        operation === 'unlock-pdf' ||
+        operation === 'clean-metadata') && (
         <div className="relative flex h-24 w-48 items-center justify-center">
           <div className="relative z-10 flex h-24 w-[76px] flex-col justify-between rounded-lg border border-blue-200 bg-white p-2.5 shadow-md animate-sheet-pulse">
             <div className="flex items-center justify-between">
               <div className="h-1.5 w-7 rounded-full bg-accent" />
               <span className="font-mono text-[9px] font-medium text-accent">
-                PDF
+                {operation === 'clean-metadata' ? 'FILE' : 'PDF'}
               </span>
             </div>
             <div className="space-y-1.5">
@@ -111,7 +112,9 @@ export function HeroGraphic({ operation }: HeroGraphicProps) {
                 ? 'REPAIR'
                 : operation === 'protect-pdf'
                   ? 'AES-256'
-                  : 'UNLOCK'}
+                  : operation === 'clean-metadata'
+                    ? 'CLEAN'
+                    : 'UNLOCK'}
             </span>
           </div>
         </div>

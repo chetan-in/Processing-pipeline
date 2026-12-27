@@ -15,6 +15,7 @@ const VALID_OPERATIONS = new Set<JobOperation>([
   'recover-pdf',
   'protect-pdf',
   'unlock-pdf',
+  'clean-metadata',
 ]);
 
 const VALID_OUTPUT_FORMATS = new Set<ImageOutputFormat>([
@@ -81,7 +82,7 @@ export function validateInitJobRequest(
       ok: false,
       code: 'INVALID_OPERATION',
       message:
-        'Operation must be one of: merge-pdf, images-to-pdf, compress-image, recover-pdf, protect-pdf, unlock-pdf.',
+        'Operation must be one of: merge-pdf, images-to-pdf, compress-image, recover-pdf, protect-pdf, unlock-pdf, clean-metadata.',
     };
   }
 

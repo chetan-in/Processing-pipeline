@@ -17,6 +17,7 @@ import {
   Lock,
   Minimize2,
   RotateCcw,
+  ShieldCheck,
   Trash2,
   Unlock,
   Upload,
@@ -98,7 +99,30 @@ const TOOLS: ToolMeta[] = [
     icon: Unlock,
     cta: 'Unlock PDF',
   },
+  {
+    id: 'clean-metadata',
+    label: 'Clean Metadata',
+    shortDesc: 'Strip AI provenance tags, EXIF/XMP, and hidden Unicode.',
+    accept:
+      '.pdf,.jpg,.jpeg,.png,.webp,.txt,.md,application/pdf,image/jpeg,image/png,image/webp,text/plain,text/markdown',
+    icon: ShieldCheck,
+    cta: 'Clean File',
+  },
 ];
+
+function resolveUploadMimeType(file: File): string {
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.md') || file.type === 'text/x-markdown') {
+    return 'text/markdown';
+  }
+  if (lower.endsWith('.txt') && !file.type) {
+    return 'text/plain';
+  }
+  if (lower.endsWith('.pdf') && !file.type) {
+    return 'application/pdf';
+  }
+  return file.type;
+}
 
 const OUTPUT_FORMATS: Array<{ value: ImageOutputFormat; label: string }> = [
   { value: 'original', label: 'Keep original' },
@@ -172,7 +196,8 @@ export default function App() {
   const isPdfSingleTool =
     operation === 'recover-pdf' ||
     operation === 'protect-pdf' ||
-    operation === 'unlock-pdf';
+    operation === 'unlock-pdf' ||
+    operation === 'clean-metadata';
   const passwordReady =
     operation !== 'protect-pdf' ||
     (pdfPassword.length > 0 && pdfPassword === confirmPassword);
@@ -227,7 +252,7 @@ export default function App() {
           );
           break;
         }
-        if (!allowed.has(file.type)) {
+        if (!allowed.has(resolveUploadMimeType(file))) {
           rejected.push(`"${file.name}" is not a supported file type.`);
           continue;
         }
@@ -302,6 +327,7 @@ export default function App() {
       const jobId = await runUploadPipeline({
         operation,
         files: files.map((f) => f.file),
+        mimeTypes: files.map((f) => resolveUploadMimeType(f.file)),
         options:
           operation === 'compress-image'
             ? { quality, outputFormat }
@@ -477,7 +503,9 @@ export default function App() {
             <p className="mt-1.5 font-mono text-xs text-gray-500">
               {operation === 'images-to-pdf' || operation === 'compress-image'
                 ? 'JPG, PNG, WebP'
-                : 'PDF only'}{' '}
+                : operation === 'clean-metadata'
+                  ? 'PDF, JPG, PNG, WebP, TXT, MD'
+                  : 'PDF only'}{' '}
               · Max {JOB_LIMITS.MAX_FILE_SIZE_LABEL}
               {maxFiles === 1 ? ' · 1 file' : ` each · Up to ${maxFiles} files`}
             </p>
