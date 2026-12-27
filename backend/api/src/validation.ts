@@ -4,6 +4,7 @@ import {
   type InitJobRequest,
   JOB_LIMITS,
   type JobOperation,
+  MAX_FILES_BY_OPERATION,
   MIN_FILES_BY_OPERATION,
 } from '../../../types/job';
 
@@ -11,6 +12,9 @@ const VALID_OPERATIONS = new Set<JobOperation>([
   'merge-pdf',
   'images-to-pdf',
   'compress-image',
+  'recover-pdf',
+  'protect-pdf',
+  'unlock-pdf',
 ]);
 
 const VALID_OUTPUT_FORMATS = new Set<ImageOutputFormat>([
@@ -77,7 +81,7 @@ export function validateInitJobRequest(
       ok: false,
       code: 'INVALID_OPERATION',
       message:
-        'Operation must be one of: merge-pdf, images-to-pdf, compress-image.',
+        'Operation must be one of: merge-pdf, images-to-pdf, compress-image, recover-pdf, protect-pdf, unlock-pdf.',
     };
   }
 
@@ -98,11 +102,12 @@ export function validateInitJobRequest(
     };
   }
 
-  if (body.files.length > JOB_LIMITS.MAX_FILES) {
+  const maxFiles = MAX_FILES_BY_OPERATION[operation];
+  if (body.files.length > maxFiles) {
     return {
       ok: false,
       code: 'TOO_MANY_FILES',
-      message: `Maximum of ${JOB_LIMITS.MAX_FILES} files allowed per job.`,
+      message: `Maximum of ${maxFiles} file(s) allowed for ${operation}.`,
     };
   }
 
@@ -201,6 +206,25 @@ export function validateInitJobRequest(
       }
       validatedOptions.outputFormat = fmt;
     }
+
+    if (rawOpts.password !== undefined) {
+      if (typeof rawOpts.password !== 'string' || rawOpts.password.length > 128) {
+        return {
+          ok: false,
+          code: 'INVALID_PASSWORD',
+          message: 'options.password must be a string up to 128 characters.',
+        };
+      }
+      validatedOptions.password = rawOpts.password;
+    }
+  }
+
+  if (operation === 'protect-pdf' && !validatedOptions?.password) {
+    return {
+      ok: false,
+      code: 'PASSWORD_REQUIRED',
+      message: 'A password is required to protect a PDF.',
+    };
   }
 
   return {

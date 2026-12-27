@@ -67,3 +67,23 @@
 ## Phase 8: Modify (output name)
 - [x] In all the three features, when the user uploads the files, create a file name for the output file on the basis of the input file name (merger of multiple files, then file1_file2_file3.pdf if this breaks the limit of naming then shorten the name of each file take some part of name of the file and append them with underscore saperation). *(Max stem length 80 chars, passed via S3 `download-filename` metadata to `Content-Disposition` and UI.)*
 - [x] In the output of the file mention the action also like merged, compresed, convert-to-pdf. *(Uses `_merged`, `_compressed`, and `_converted-to-pdf` suffixes.)*
+
+## Phase 9: Additional Features v1.0
+- [x] Recover currupted pdf files check the pdf (Programatically extract the content page by page, Copy surviving pages into a fresh output document). *(`recover-pdf`, outputs `_recovered.pdf`.)*
+- [x] Add password protection for pdf files. *(`protect-pdf` via `@cantoo/pdf-lib` AES-256, outputs `_protected.pdf`.)*
+- [x] Remove pdf password protection. *(`unlock-pdf` via `@cantoo/pdf-lib`, outputs `_unlocked.pdf`.)*
+
+## Phase 10: Watermark Removal (Invisible AI Marks & Visible Eraser)
+### 10A: Invisible AI Watermark & Metadata Cleaner (`clean-metadata` — fits existing Node.js Lambda)
+- [ ] Add `clean-metadata` operation to `types/job.ts`, API validation, and Worker Lambda (zero extra infra).
+- [ ] **Images (JPG, PNG, WebP):** Re-encode via `sharp` without `.keepMetadata()` to strip EXIF, XMP, IPTC, and C2PA provenance tags (`_cleaned.<ext>`).
+- [ ] **PDFs:** Strip document metadata / Info dictionary / XMP streams via `@cantoo/pdf-lib` (`_cleaned.pdf`).
+- [ ] **Text / Markdown (`.txt`, `.md`):** Port deterministic Layer A Unicode stripper from `guillaumemeyer/watermarks-remover` (zero-width spaces, bidi overrides, exotic spaces, tag chars).
+- [ ] Optional upgrade: deploy a separate Python container Lambda (ECR + `exiftool` + `qpdf`) running the exact upstream `guillaumemeyer/watermarks-remover` repo for deep container scrubbing & Office files.
+
+### 10B: Visible Image Watermark Eraser (`remove-watermark` — brush mask + inpainting)
+- [ ] Build interactive frontend canvas brush tool allowing users to paint over the visible watermark region on an image (adjustable brush size, undo/clear, exports binary mask PNG).
+- [ ] Add a Python `arm64` Lambda **container image** (ECR) with OpenCV (`cv2.inpaint` Telea/Navier-Stokes — CPU-only, fast, zero GPU needed) triggered by S3 `manifest.json` (reading both image + mask PNG).
+  - *Alternative high-quality mode:* Plug in an optional external AI inpainting API (e.g., LaMa / Replicate / Clipdrop) behind an env flag for complex photo backgrounds.
+- [ ] Update `infra/template.yaml` and `.github/workflows/deploy.yml` with the ECR repository and Docker build/push step.
+- [ ] Return cleaned image with `_dewatermarked.<ext>` suffix and add an explicit ownership/rights notice on `#/terms`.

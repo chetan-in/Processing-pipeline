@@ -1,4 +1,10 @@
-export type JobOperation = 'merge-pdf' | 'images-to-pdf' | 'compress-image';
+export type JobOperation =
+  | 'merge-pdf'
+  | 'images-to-pdf'
+  | 'compress-image'
+  | 'recover-pdf'
+  | 'protect-pdf'
+  | 'unlock-pdf';
 
 export type ImageOutputFormat =
   | 'original'
@@ -23,12 +29,27 @@ export const ALLOWED_MIME_TYPES: Record<JobOperation, readonly string[]> = {
   'merge-pdf': ['application/pdf'],
   'images-to-pdf': ['image/jpeg', 'image/png', 'image/webp'],
   'compress-image': ['image/jpeg', 'image/png', 'image/webp'],
+  'recover-pdf': ['application/pdf'],
+  'protect-pdf': ['application/pdf'],
+  'unlock-pdf': ['application/pdf'],
 } as const;
 
 export const MIN_FILES_BY_OPERATION: Record<JobOperation, number> = {
   'merge-pdf': 2,
   'images-to-pdf': 1,
   'compress-image': 1,
+  'recover-pdf': 1,
+  'protect-pdf': 1,
+  'unlock-pdf': 1,
+} as const;
+
+export const MAX_FILES_BY_OPERATION: Record<JobOperation, number> = {
+  'merge-pdf': JOB_LIMITS.MAX_FILES,
+  'images-to-pdf': JOB_LIMITS.MAX_FILES,
+  'compress-image': JOB_LIMITS.MAX_FILES,
+  'recover-pdf': 1,
+  'protect-pdf': 1,
+  'unlock-pdf': 1,
 } as const;
 
 export interface JobOptions {
@@ -36,6 +57,8 @@ export interface JobOptions {
   quality?: number;
   /** Output format for compress-image; defaults to keeping each file's original format. */
   outputFormat?: ImageOutputFormat;
+  /** Password used for protect-pdf (required) or unlock-pdf (optional for owner-restricted PDFs). */
+  password?: string;
 }
 
 export interface InitJobFileRequest {

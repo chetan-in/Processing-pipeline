@@ -15,6 +15,9 @@ import {
   processCompressImages,
   processImagesToPdf,
   processMergePdf,
+  processProtectPdf,
+  processRecoverPdf,
+  processUnlockPdf,
   type ProcessResult,
 } from './processors';
 import { withJobWorkspace } from './workspace';
@@ -142,6 +145,15 @@ async function handleRecord(bucket: string, rawKey: string): Promise<void> {
           break;
         case 'compress-image':
           result = await processCompressImages(localPaths, manifest, workspace);
+          break;
+        case 'recover-pdf':
+          result = await processRecoverPdf(localPaths, manifest, workspace);
+          break;
+        case 'protect-pdf':
+          result = await processProtectPdf(localPaths, manifest, workspace);
+          break;
+        case 'unlock-pdf':
+          result = await processUnlockPdf(localPaths, manifest, workspace);
           break;
         default:
           throw new JobProcessingError(

@@ -89,6 +89,33 @@ export function HeroGraphic({ operation }: HeroGraphicProps) {
           </div>
         </div>
       )}
+
+      {(operation === 'recover-pdf' ||
+        operation === 'protect-pdf' ||
+        operation === 'unlock-pdf') && (
+        <div className="relative flex h-24 w-48 items-center justify-center">
+          <div className="relative z-10 flex h-24 w-[76px] flex-col justify-between rounded-lg border border-blue-200 bg-white p-2.5 shadow-md animate-sheet-pulse">
+            <div className="flex items-center justify-between">
+              <div className="h-1.5 w-7 rounded-full bg-accent" />
+              <span className="font-mono text-[9px] font-medium text-accent">
+                PDF
+              </span>
+            </div>
+            <div className="space-y-1.5">
+              <div className="h-1 w-full rounded bg-blue-100" />
+              <div className="h-1 w-4/5 rounded bg-blue-100" />
+              <div className="h-1 w-11 rounded bg-blue-100" />
+            </div>
+            <span className="text-center font-mono text-[8px] font-semibold uppercase tracking-wide text-accent">
+              {operation === 'recover-pdf'
+                ? 'REPAIR'
+                : operation === 'protect-pdf'
+                  ? 'AES-256'
+                  : 'UNLOCK'}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

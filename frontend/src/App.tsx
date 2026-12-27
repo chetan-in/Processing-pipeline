@@ -5,15 +5,20 @@ import {
   ArrowUp,
   CheckCircle2,
   Download,
+  Eye,
+  EyeOff,
   FileImage,
   FileText,
   GripVertical,
   Image as ImageIcon,
   Layers,
+  LifeBuoy,
   Loader2,
+  Lock,
   Minimize2,
   RotateCcw,
   Trash2,
+  Unlock,
   Upload,
 } from 'lucide-react';
 import {
@@ -22,6 +27,7 @@ import {
   JOB_LIMITS,
   type JobOperation,
   type JobStatusResponse,
+  MAX_FILES_BY_OPERATION,
   MIN_FILES_BY_OPERATION,
 } from '../../types/job';
 import { HeroGraphic } from './components/HeroGraphic';
@@ -68,6 +74,30 @@ const TOOLS: ToolMeta[] = [
     icon: Minimize2,
     cta: 'Compress Images',
   },
+  {
+    id: 'recover-pdf',
+    label: 'Recover PDF',
+    shortDesc: 'Extract surviving pages from a corrupted PDF into a clean file.',
+    accept: '.pdf,application/pdf',
+    icon: LifeBuoy,
+    cta: 'Recover PDF',
+  },
+  {
+    id: 'protect-pdf',
+    label: 'Protect PDF',
+    shortDesc: 'Lock a PDF with AES-256 password encryption.',
+    accept: '.pdf,application/pdf',
+    icon: Lock,
+    cta: 'Protect PDF',
+  },
+  {
+    id: 'unlock-pdf',
+    label: 'Unlock PDF',
+    shortDesc: 'Remove password protection from a PDF you own.',
+    accept: '.pdf,application/pdf',
+    icon: Unlock,
+    cta: 'Unlock PDF',
+  },
 ];
 
 const OUTPUT_FORMATS: Array<{ value: ImageOutputFormat; label: string }> = [
@@ -103,6 +133,9 @@ export default function App() {
   const [quality, setQuality] = useState<number>(80);
   const [outputFormat, setOutputFormat] =
     useState<ImageOutputFormat>('original');
+  const [pdfPassword, setPdfPassword] = useState<string>('');
+  const [confirmPassword, setConfirmPassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -135,7 +168,15 @@ export default function App() {
     phase === 'processing';
 
   const minFiles = MIN_FILES_BY_OPERATION[operation];
-  const canSubmit = files.length >= minFiles && !isBusy;
+  const maxFiles = MAX_FILES_BY_OPERATION[operation];
+  const isPdfSingleTool =
+    operation === 'recover-pdf' ||
+    operation === 'protect-pdf' ||
+    operation === 'unlock-pdf';
+  const passwordReady =
+    operation !== 'protect-pdf' ||
+    (pdfPassword.length > 0 && pdfPassword === confirmPassword);
+  const canSubmit = files.length >= minFiles && passwordReady && !isBusy;
 
   const navigateTo = (target: 'app' | 'terms') => {
     window.location.hash = target === 'terms' ? '#/terms' : '#/';
@@ -157,6 +198,9 @@ export default function App() {
     if (nextOp === operation || isBusy) return;
     setOperation(nextOp);
     setFiles([]);
+    setPdfPassword('');
+    setConfirmPassword('');
+    setShowPassword(false);
     resetJobState();
   };
 
@@ -168,10 +212,10 @@ export default function App() {
       const rejected: string[] = [];
       const accepted: SelectedFile[] = [];
 
-      const remainingSlots = JOB_LIMITS.MAX_FILES - files.length;
+      const remainingSlots = maxFiles - files.length;
       if (remainingSlots <= 0) {
         setValidationError(
-          `Maximum of ${JOB_LIMITS.MAX_FILES} files per job reached.`,
+          `Maximum of ${maxFiles} ${maxFiles === 1 ? 'file' : 'files'} per job reached.`,
         );
         return;
       }
@@ -179,7 +223,7 @@ export default function App() {
       for (const file of list) {
         if (accepted.length >= remainingSlots) {
           rejected.push(
-            `Only ${JOB_LIMITS.MAX_FILES} files are allowed per job.`,
+            `Only ${maxFiles} ${maxFiles === 1 ? 'file is' : 'files are'} allowed for this tool.`,
           );
           break;
         }
@@ -216,7 +260,7 @@ export default function App() {
         setValidationError(rejected.join(' '));
       }
     },
-    [files.length, operation, phase],
+    [files.length, maxFiles, operation, phase],
   );
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -261,7 +305,9 @@ export default function App() {
         options:
           operation === 'compress-image'
             ? { quality, outputFormat }
-            : undefined,
+            : operation === 'protect-pdf' || operation === 'unlock-pdf'
+              ? { password: pdfPassword }
+              : undefined,
         onUploadProgress: setUploadProgress,
         onPhaseChange: setPhase,
         signal: controller.signal,
@@ -344,7 +390,7 @@ export default function App() {
         {/* Tool Selector */}
         <section
           aria-label="Choose a tool"
-          className="mb-6 grid gap-3 sm:grid-cols-3"
+          className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
         >
           {TOOLS.map((tool) => {
             const Icon = tool.icon;
@@ -409,7 +455,7 @@ export default function App() {
             <input
               ref={fileInputRef}
               type="file"
-              multiple
+              multiple={maxFiles > 1}
               accept={activeTool.accept}
               className="hidden"
               onChange={(e) => {
@@ -423,15 +469,17 @@ export default function App() {
               <Upload className="h-5 w-5 text-accent" />
             </div>
             <p className="text-sm font-medium text-ink">
-              Drop files here or{' '}
+              Drop {maxFiles === 1 ? 'a file' : 'files'} here or{' '}
               <span className="text-accent underline decoration-accent/40 underline-offset-2">
                 browse
               </span>
             </p>
             <p className="mt-1.5 font-mono text-xs text-gray-500">
-              {operation === 'merge-pdf' ? 'PDF only' : 'JPG, PNG, WebP'} · Max{' '}
-              {JOB_LIMITS.MAX_FILE_SIZE_LABEL} each · Up to{' '}
-              {JOB_LIMITS.MAX_FILES} files
+              {operation === 'images-to-pdf' || operation === 'compress-image'
+                ? 'JPG, PNG, WebP'
+                : 'PDF only'}{' '}
+              · Max {JOB_LIMITS.MAX_FILE_SIZE_LABEL}
+              {maxFiles === 1 ? ' · 1 file' : ` each · Up to ${maxFiles} files`}
             </p>
           </div>
 
@@ -512,13 +560,83 @@ export default function App() {
             />
           )}
 
+          {/* Password Options for Protect / Unlock PDF */}
+          {(operation === 'protect-pdf' || operation === 'unlock-pdf') && (
+            <div className="mt-5 grid gap-4 rounded-xl border border-gray-100 bg-gray-50/70 p-4 sm:grid-cols-2">
+              <div className={operation === 'unlock-pdf' ? 'sm:col-span-2' : ''}>
+                <label
+                  htmlFor="pdf-password"
+                  className="mb-1.5 block text-xs font-semibold text-gray-700"
+                >
+                  {operation === 'protect-pdf'
+                    ? 'Set PDF password'
+                    : 'Current PDF password'}
+                </label>
+                <div className="relative">
+                  <input
+                    id="pdf-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={pdfPassword}
+                    maxLength={128}
+                    disabled={isBusy}
+                    onChange={(e) => setPdfPassword(e.target.value)}
+                    placeholder={
+                      operation === 'protect-pdf'
+                        ? 'Enter a strong password'
+                        : 'Leave blank if only editing-restricted'
+                    }
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 pr-10 text-sm text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+                  />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {operation === 'protect-pdf' && (
+                <div>
+                  <label
+                    htmlFor="pdf-password-confirm"
+                    className="mb-1.5 block text-xs font-semibold text-gray-700"
+                  >
+                    Confirm password
+                  </label>
+                  <input
+                    id="pdf-password-confirm"
+                    type={showPassword ? 'text' : 'password'}
+                    value={confirmPassword}
+                    maxLength={128}
+                    disabled={isBusy}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
+                  />
+                  {confirmPassword.length > 0 && pdfPassword !== confirmPassword && (
+                    <p className="mt-1 text-xs text-red-600">
+                      Passwords do not match.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* File Queue */}
           {files.length > 0 && (
             <div className="mt-5">
               <div className="mb-2.5 flex items-center justify-between">
                 <p className="text-xs font-semibold text-gray-700">
                   {files.length} {files.length === 1 ? 'file' : 'files'} queued
-                  {operation !== 'compress-image' && files.length > 1
+                  {!isPdfSingleTool && operation !== 'compress-image' && files.length > 1
                     ? ' — drag to reorder'
                     : ''}
                 </p>
@@ -540,7 +658,7 @@ export default function App() {
                 {files.map((item, idx) => (
                   <li
                     key={item.id}
-                    draggable={!isBusy && operation !== 'compress-image'}
+                    draggable={!isBusy && !isPdfSingleTool && operation !== 'compress-image'}
                     onDragStart={() => setDragIndex(idx)}
                     onDragOver={(e) => {
                       if (dragIndex !== null && dragIndex !== idx) {
@@ -559,7 +677,7 @@ export default function App() {
                       dragIndex === idx ? 'bg-accent-soft/60 opacity-70' : ''
                     }`}
                   >
-                    {operation !== 'compress-image' && (
+                    {!isPdfSingleTool && operation !== 'compress-image' && (
                       <GripVertical
                         className="h-4 w-4 shrink-0 cursor-grab text-gray-300 active:cursor-grabbing"
                         aria-hidden="true"
@@ -585,7 +703,7 @@ export default function App() {
 
                     {!isBusy && (
                       <div className="flex items-center gap-1">
-                        {operation !== 'compress-image' && files.length > 1 && (
+                        {!isPdfSingleTool && operation !== 'compress-image' && files.length > 1 && (
                           <>
                             <button
                               type="button"
@@ -717,9 +835,11 @@ export default function App() {
             <p className="text-xs text-gray-500">
               {files.length < minFiles
                 ? `Add at least ${minFiles} ${minFiles === 1 ? 'file' : 'files'} to continue.`
-                : operation === 'compress-image' && files.length > 1
-                  ? 'Multiple compressed images will download as a single .zip.'
-                  : 'Ready to process.'}
+                : operation === 'protect-pdf' && !passwordReady
+                  ? 'Enter and confirm a matching password to continue.'
+                  : operation === 'compress-image' && files.length > 1
+                    ? 'Multiple compressed images will download as a single .zip.'
+                    : 'Ready to process.'}
             </p>
             <button
               type="button"

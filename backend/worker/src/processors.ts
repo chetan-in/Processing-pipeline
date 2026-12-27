@@ -2,7 +2,7 @@ import { createWriteStream } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
 import archiver from 'archiver';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument } from '@cantoo/pdf-lib';
 import sharp from 'sharp';
 import type { ImageOutputFormat, JobManifest } from '../../../types/job';
 import type { JobWorkspace } from './workspace';
@@ -383,5 +383,171 @@ export async function processCompressImages(
       'compressed',
     ),
     contentType: 'application/zip',
+  };
+}
+
+export async function processRecoverPdf(
+  localPaths: string[],
+  manifest: JobManifest,
+  workspace: JobWorkspace,
+): Promise<ProcessResult> {
+  const filePath = localPaths[0];
+  const originalName = manifest.files[0]?.originalName ?? 'document.pdf';
+  const bytes = await readFile(filePath);
+
+  let sourcePdf: PDFDocument;
+  try {
+    sourcePdf = await PDFDocument.load(bytes, {
+      ignoreEncryption: true,
+      throwOnInvalidObject: false,
+      updateMetadata: false,
+    });
+  } catch {
+    throw new JobProcessingError(
+      'PDF_UNRECOVERABLE',
+      `"${originalName}" is too severely damaged to parse and recover.`,
+    );
+  }
+
+  const pageCount = sourcePdf.getPageCount();
+  if (pageCount === 0) {
+    throw new JobProcessingError(
+      'PDF_UNRECOVERABLE',
+      `"${originalName}" contains no readable pages to recover.`,
+    );
+  }
+
+  const recoveredPdf = await PDFDocument.create();
+  let recoveredCount = 0;
+
+  for (let i = 0; i < pageCount; i++) {
+    try {
+      const [copiedPage] = await recoveredPdf.copyPages(sourcePdf, [i]);
+      recoveredPdf.addPage(copiedPage);
+      recoveredCount++;
+    } catch (err) {
+      console.warn(
+        `Skipping unreadable page ${i + 1} in "${originalName}":`,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
+
+  if (recoveredCount === 0) {
+    throw new JobProcessingError(
+      'PDF_UNRECOVERABLE',
+      `No surviving pages could be extracted from "${originalName}".`,
+    );
+  }
+
+  const outputPath = workspace.filePath('result.pdf');
+  const recoveredBytes = await recoveredPdf.save();
+  await writeFile(outputPath, recoveredBytes);
+
+  return {
+    filePath: outputPath,
+    outputFileName: 'result.pdf',
+    downloadFileName: buildOutputFileName([originalName], 'pdf', 'recovered'),
+    contentType: 'application/pdf',
+  };
+}
+
+export async function processProtectPdf(
+  localPaths: string[],
+  manifest: JobManifest,
+  workspace: JobWorkspace,
+): Promise<ProcessResult> {
+  const password = manifest.options?.password;
+  if (!password) {
+    throw new JobProcessingError(
+      'PASSWORD_REQUIRED',
+      'A password is required to protect this PDF.',
+    );
+  }
+
+  const filePath = localPaths[0];
+  const originalName = manifest.files[0]?.originalName ?? 'document.pdf';
+  const bytes = await readFile(filePath);
+
+  let pdfDoc: PDFDocument;
+  try {
+    pdfDoc = await PDFDocument.load(bytes);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (message.toLowerCase().includes('encrypted')) {
+      throw new JobProcessingError(
+        'PDF_ENCRYPTED',
+        `"${originalName}" is already password-protected. Unlock it first.`,
+      );
+    }
+    throw new JobProcessingError(
+      'INVALID_PDF',
+      `"${originalName}" could not be read as a valid PDF file.`,
+    );
+  }
+
+  await pdfDoc.encrypt({
+    userPassword: password,
+    ownerPassword: password,
+    permissions: {
+      printing: 'highResolution',
+      modifying: false,
+      copying: false,
+      annotating: false,
+    },
+  });
+
+  const outputPath = workspace.filePath('result.pdf');
+  const protectedBytes = await pdfDoc.save();
+  await writeFile(outputPath, protectedBytes);
+
+  return {
+    filePath: outputPath,
+    outputFileName: 'result.pdf',
+    downloadFileName: buildOutputFileName([originalName], 'pdf', 'protected'),
+    contentType: 'application/pdf',
+  };
+}
+
+export async function processUnlockPdf(
+  localPaths: string[],
+  manifest: JobManifest,
+  workspace: JobWorkspace,
+): Promise<ProcessResult> {
+  const password = manifest.options?.password ?? '';
+  const filePath = localPaths[0];
+  const originalName = manifest.files[0]?.originalName ?? 'document.pdf';
+  const bytes = await readFile(filePath);
+
+  let pdfDoc: PDFDocument;
+  try {
+    pdfDoc = await PDFDocument.load(bytes, { password });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (
+      message.toLowerCase().includes('password') ||
+      message.toLowerCase().includes('encrypted') ||
+      message.toLowerCase().includes('decrypt')
+    ) {
+      throw new JobProcessingError(
+        'INVALID_PASSWORD',
+        `Incorrect password for "${originalName}". Please check and try again.`,
+      );
+    }
+    throw new JobProcessingError(
+      'INVALID_PDF',
+      `"${originalName}" could not be read as a valid PDF file.`,
+    );
+  }
+
+  const outputPath = workspace.filePath('result.pdf');
+  const unlockedBytes = await pdfDoc.save();
+  await writeFile(outputPath, unlockedBytes);
+
+  return {
+    filePath: outputPath,
+    outputFileName: 'result.pdf',
+    downloadFileName: buildOutputFileName([originalName], 'pdf', 'unlocked'),
+    contentType: 'application/pdf',
   };
 }
