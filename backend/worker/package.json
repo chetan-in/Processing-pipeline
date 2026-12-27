@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "esbuild src/handler.ts --bundle --platform=node --target=node20 --format=cjs --external:sharp --outfile=dist/handler.js --sourcemap",
+    "test": "esbuild src/processors.test.ts --bundle --platform=node --target=node20 --format=cjs --external:sharp --outfile=.test-bundle.cjs && node --test .test-bundle.cjs; STATUS=$?; rm -f .test-bundle.cjs; exit $STATUS",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

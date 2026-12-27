@@ -47,6 +47,9 @@ jobs:
       - name: Typecheck all workspaces
         run: npm run typecheck
 
+      - name: Run unit & processor tests
+        run: npm test
+
       - name: Build backend API Lambda
         run: npm run build:api
 

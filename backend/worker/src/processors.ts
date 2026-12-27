@@ -540,8 +540,15 @@ export async function processUnlockPdf(
     );
   }
 
+  // Copy decrypted pages into a fresh document so the /Encrypt dictionary is fully removed
+  const unlockedPdf = await PDFDocument.create();
+  const pages = await unlockedPdf.copyPages(pdfDoc, pdfDoc.getPageIndices());
+  for (const page of pages) {
+    unlockedPdf.addPage(page);
+  }
+
   const outputPath = workspace.filePath('result.pdf');
-  const unlockedBytes = await pdfDoc.save();
+  const unlockedBytes = await unlockedPdf.save();
   await writeFile(outputPath, unlockedBytes);
 
   return {
