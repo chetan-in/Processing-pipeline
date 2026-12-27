@@ -268,54 +268,6 @@ Resources:
                   - Name: suffix
                     Value: manifest.json
 
-  # ---------------------------------------------------------------------------
-  # Watermark Eraser Worker Lambda (Python OpenCV container, arm64)
-  # Triggered by uploads/*/watermark.json
-  # ---------------------------------------------------------------------------
-  WatermarkWorkerFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      FunctionName: !Sub 'file-utility-watermark-worker-${Environment}'
-      PackageType: Image
-      Architectures:
-        - arm64
-      MemorySize: 2048
-      Timeout: 180
-      EphemeralStorage:
-        Size: 1024
-      Environment:
-        Variables:
-          BUCKET_NAME: !Sub 'file-utility-storage-${Environment}-${AWS::AccountId}'
-      Policies:
-        - Statement:
-            - Sid: ReadUploadsOnly
-              Effect: Allow
-              Action:
-                - s3:GetObject
-              Resource: !Sub 'arn:aws:s3:::file-utility-storage-${Environment}-${AWS::AccountId}/uploads/*'
-            - Sid: WriteOutputsOnly
-              Effect: Allow
-              Action:
-                - s3:PutObject
-              Resource: !Sub 'arn:aws:s3:::file-utility-storage-${Environment}-${AWS::AccountId}/outputs/*'
-      Events:
-        WatermarkManifestUploaded:
-          Type: S3
-          Properties:
-            Bucket: !Ref StorageBucket
-            Events: s3:ObjectCreated:*
-            Filter:
-              S3Key:
-                Rules:
-                  - Name: prefix
-                    Value: uploads/
-                  - Name: suffix
-                    Value: watermark.json
-    Metadata:
-      DockerContext: ../backend/watermark-worker
-      Dockerfile: Dockerfile
-      DockerTag: python3.12-arm64
-
 Outputs:
   FrontendURL:
     Description: CloudFront HTTPS URL for the frontend web app

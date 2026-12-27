@@ -2,7 +2,6 @@ import {
   ALLOWED_MIME_TYPES,
   type ImageOutputFormat,
   type InitJobRequest,
-  type InpaintMethod,
   JOB_LIMITS,
   type JobOperation,
   MAX_FILES_BY_OPERATION,
@@ -17,10 +16,7 @@ const VALID_OPERATIONS = new Set<JobOperation>([
   'protect-pdf',
   'unlock-pdf',
   'clean-metadata',
-  'remove-watermark',
 ]);
-
-const VALID_INPAINT_METHODS = new Set<InpaintMethod>(['telea', 'ns']);
 
 const VALID_OUTPUT_FORMATS = new Set<ImageOutputFormat>([
   'original',
@@ -86,7 +82,7 @@ export function validateInitJobRequest(
       ok: false,
       code: 'INVALID_OPERATION',
       message:
-        'Operation must be one of: merge-pdf, images-to-pdf, compress-image, recover-pdf, protect-pdf, unlock-pdf, clean-metadata, remove-watermark.',
+        'Operation must be one of: merge-pdf, images-to-pdf, compress-image, recover-pdf, protect-pdf, unlock-pdf, clean-metadata.',
     };
   }
 
@@ -222,42 +218,6 @@ export function validateInitJobRequest(
       }
       validatedOptions.password = rawOpts.password;
     }
-
-    if (rawOpts.inpaintMethod !== undefined) {
-      const method = rawOpts.inpaintMethod as InpaintMethod;
-      if (!VALID_INPAINT_METHODS.has(method)) {
-        return {
-          ok: false,
-          code: 'INVALID_INPAINT_METHOD',
-          message: 'options.inpaintMethod must be one of: telea, ns.',
-        };
-      }
-      validatedOptions.inpaintMethod = method;
-    }
-
-    if (rawOpts.inpaintRadius !== undefined) {
-      if (
-        typeof rawOpts.inpaintRadius !== 'number' ||
-        !Number.isFinite(rawOpts.inpaintRadius) ||
-        rawOpts.inpaintRadius < 1 ||
-        rawOpts.inpaintRadius > 15
-      ) {
-        return {
-          ok: false,
-          code: 'INVALID_INPAINT_RADIUS',
-          message: 'options.inpaintRadius must be a number between 1 and 15.',
-        };
-      }
-      validatedOptions.inpaintRadius = Math.round(rawOpts.inpaintRadius);
-    }
-  }
-
-  if (operation === 'remove-watermark' && validatedFiles[1]?.mimeType !== 'image/png') {
-    return {
-      ok: false,
-      code: 'INVALID_MASK_TYPE',
-      message: 'The watermark mask (second file) must be a PNG image.',
-    };
   }
 
   if (operation === 'protect-pdf' && !validatedOptions?.password) {

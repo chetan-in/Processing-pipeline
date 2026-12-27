@@ -64,9 +64,6 @@ jobs:
           cp -r /tmp/sharp-arm64/node_modules/. backend/worker/dist/node_modules/
           ls -la backend/worker/dist/node_modules/
 
-      - name: Set up QEMU (for arm64 Lambda image builds)
-        uses: docker/setup-qemu-action@v3
-
       - name: Build SAM application
         run: sam build --template-file infra/template.yaml
 
@@ -77,7 +74,6 @@ jobs:
             --region "${{ env.AWS_REGION }}" \
             --capabilities CAPABILITY_IAM \
             --resolve-s3 \
-            --resolve-image-repos \
             --no-confirm-changeset \
             --no-fail-on-empty-changeset \
             --parameter-overrides "Environment=${{ env.ENVIRONMENT }}"

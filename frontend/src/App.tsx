@@ -5,7 +5,6 @@ import {
   ArrowUp,
   CheckCircle2,
   Download,
-  Eraser,
   Eye,
   EyeOff,
   FileImage,
@@ -26,7 +25,6 @@ import {
 import {
   ALLOWED_MIME_TYPES,
   type ImageOutputFormat,
-  type InpaintMethod,
   JOB_LIMITS,
   type JobOperation,
   type JobStatusResponse,
@@ -36,10 +34,6 @@ import {
 import { HeroGraphic } from './components/HeroGraphic';
 import { ImageComparePreview } from './components/ImageComparePreview';
 import { TermsPage } from './components/TermsPage';
-import {
-  WatermarkMaskEditor,
-  type WatermarkMaskEditorHandle,
-} from './components/WatermarkMaskEditor';
 import {
   formatBytes,
   pollJobUntilComplete,
@@ -114,14 +108,6 @@ const TOOLS: ToolMeta[] = [
     icon: ShieldCheck,
     cta: 'Clean File',
   },
-  {
-    id: 'remove-watermark',
-    label: 'Erase Watermark',
-    shortDesc: 'Brush over a visible watermark on images you own to erase it.',
-    accept: '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp',
-    icon: Eraser,
-    cta: 'Erase Watermark',
-  },
 ];
 
 function resolveUploadMimeType(file: File): string {
@@ -174,8 +160,6 @@ export default function App() {
   const [pdfPassword, setPdfPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [inpaintMethod, setInpaintMethod] = useState<InpaintMethod>('telea');
-  const [hasWatermarkMask, setHasWatermarkMask] = useState<boolean>(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -187,7 +171,6 @@ export default function App() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const maskEditorRef = useRef<WatermarkMaskEditorHandle | null>(null);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -210,21 +193,15 @@ export default function App() {
 
   const minFiles = MIN_FILES_BY_OPERATION[operation];
   const maxFiles = MAX_FILES_BY_OPERATION[operation];
-  // User selects 1 image in the UI; the mask PNG is exported automatically on submit
-  const uiMaxFiles = operation === 'remove-watermark' ? 1 : maxFiles;
-  const uiMinFiles = operation === 'remove-watermark' ? 1 : minFiles;
   const isPdfSingleTool =
     operation === 'recover-pdf' ||
     operation === 'protect-pdf' ||
     operation === 'unlock-pdf' ||
-    operation === 'clean-metadata' ||
-    operation === 'remove-watermark';
+    operation === 'clean-metadata';
   const passwordReady =
     operation !== 'protect-pdf' ||
     (pdfPassword.length > 0 && pdfPassword === confirmPassword);
-  const maskReady = operation !== 'remove-watermark' || hasWatermarkMask;
-  const canSubmit =
-    files.length >= uiMinFiles && passwordReady && maskReady && !isBusy;
+  const canSubmit = files.length >= minFiles && passwordReady && !isBusy;
 
   const navigateTo = (target: 'app' | 'terms') => {
     window.location.hash = target === 'terms' ? '#/terms' : '#/';
@@ -249,7 +226,6 @@ export default function App() {
     setPdfPassword('');
     setConfirmPassword('');
     setShowPassword(false);
-    setHasWatermarkMask(false);
     resetJobState();
   };
 
@@ -261,10 +237,10 @@ export default function App() {
       const rejected: string[] = [];
       const accepted: SelectedFile[] = [];
 
-      const remainingSlots = uiMaxFiles - files.length;
+      const remainingSlots = maxFiles - files.length;
       if (remainingSlots <= 0) {
         setValidationError(
-          `Maximum of ${uiMaxFiles} ${uiMaxFiles === 1 ? 'file' : 'files'} per job reached.`,
+          `Maximum of ${maxFiles} ${maxFiles === 1 ? 'file' : 'files'} per job reached.`,
         );
         return;
       }
@@ -272,7 +248,7 @@ export default function App() {
       for (const file of list) {
         if (accepted.length >= remainingSlots) {
           rejected.push(
-            `Only ${uiMaxFiles} ${uiMaxFiles === 1 ? 'file is' : 'files are'} allowed for this tool.`,
+            `Only ${maxFiles} ${maxFiles === 1 ? 'file is' : 'files are'} allowed for this tool.`,
           );
           break;
         }
@@ -309,7 +285,7 @@ export default function App() {
         setValidationError(rejected.join(' '));
       }
     },
-    [files.length, operation, phase, uiMaxFiles],
+    [files.length, maxFiles, operation, phase],
   );
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -348,31 +324,16 @@ export default function App() {
     abortRef.current = controller;
 
     try {
-      let uploadFiles = files.map((f) => f.file);
-      let uploadMimeTypes = files.map((f) => resolveUploadMimeType(f.file));
-
-      if (operation === 'remove-watermark') {
-        const maskBlob = await maskEditorRef.current?.exportMaskBlob();
-        if (!maskBlob) {
-          throw new Error('Please paint over the watermark area before submitting.');
-        }
-        const maskFile = new File([maskBlob], 'mask.png', { type: 'image/png' });
-        uploadFiles = [uploadFiles[0], maskFile];
-        uploadMimeTypes = [uploadMimeTypes[0], 'image/png'];
-      }
-
       const jobId = await runUploadPipeline({
         operation,
-        files: uploadFiles,
-        mimeTypes: uploadMimeTypes,
+        files: files.map((f) => f.file),
+        mimeTypes: files.map((f) => resolveUploadMimeType(f.file)),
         options:
           operation === 'compress-image'
             ? { quality, outputFormat }
             : operation === 'protect-pdf' || operation === 'unlock-pdf'
               ? { password: pdfPassword }
-              : operation === 'remove-watermark'
-                ? { inpaintMethod, inpaintRadius: 5 }
-                : undefined,
+              : undefined,
         onUploadProgress: setUploadProgress,
         onPhaseChange: setPhase,
         signal: controller.signal,
@@ -520,7 +481,7 @@ export default function App() {
             <input
               ref={fileInputRef}
               type="file"
-              multiple={uiMaxFiles > 1}
+              multiple={maxFiles > 1}
               accept={activeTool.accept}
               className="hidden"
               onChange={(e) => {
@@ -534,23 +495,19 @@ export default function App() {
               <Upload className="h-5 w-5 text-accent" />
             </div>
             <p className="text-sm font-medium text-ink">
-              Drop {uiMaxFiles === 1 ? 'a file' : 'files'} here or{' '}
+              Drop {maxFiles === 1 ? 'a file' : 'files'} here or{' '}
               <span className="text-accent underline decoration-accent/40 underline-offset-2">
                 browse
               </span>
             </p>
             <p className="mt-1.5 font-mono text-xs text-gray-500">
-              {operation === 'images-to-pdf' ||
-              operation === 'compress-image' ||
-              operation === 'remove-watermark'
+              {operation === 'images-to-pdf' || operation === 'compress-image'
                 ? 'JPG, PNG, WebP'
                 : operation === 'clean-metadata'
                   ? 'PDF, JPG, PNG, WebP, TXT, MD'
                   : 'PDF only'}{' '}
               · Max {JOB_LIMITS.MAX_FILE_SIZE_LABEL}
-              {uiMaxFiles === 1
-                ? ' · 1 file'
-                : ` each · Up to ${uiMaxFiles} files`}
+              {maxFiles === 1 ? ' · 1 file' : ` each · Up to ${maxFiles} files`}
             </p>
           </div>
 
@@ -628,18 +585,6 @@ export default function App() {
               files={files}
               quality={quality}
               outputFormat={outputFormat}
-            />
-          )}
-
-          {/* Brush-Mask Editor for Erase Watermark */}
-          {operation === 'remove-watermark' && files.length > 0 && (
-            <WatermarkMaskEditor
-              ref={maskEditorRef}
-              file={files[0].file}
-              disabled={isBusy}
-              inpaintMethod={inpaintMethod}
-              onMethodChange={setInpaintMethod}
-              onMaskChange={setHasWatermarkMask}
             />
           )}
 
@@ -916,15 +861,13 @@ export default function App() {
           {/* Action Bar */}
           <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-gray-100 pt-5 sm:flex-row">
             <p className="text-xs text-gray-500">
-              {files.length < uiMinFiles
-                ? `Add at least ${uiMinFiles} ${uiMinFiles === 1 ? 'file' : 'files'} to continue.`
+              {files.length < minFiles
+                ? `Add at least ${minFiles} ${minFiles === 1 ? 'file' : 'files'} to continue.`
                 : operation === 'protect-pdf' && !passwordReady
                   ? 'Enter and confirm a matching password to continue.'
-                  : operation === 'remove-watermark' && !maskReady
-                    ? 'Paint over the watermark region on the image to continue.'
-                    : operation === 'compress-image' && files.length > 1
-                      ? 'Multiple compressed images will download as a single .zip.'
-                      : 'Ready to process.'}
+                  : operation === 'compress-image' && files.length > 1
+                    ? 'Multiple compressed images will download as a single .zip.'
+                    : 'Ready to process.'}
             </p>
             <button
               type="button"

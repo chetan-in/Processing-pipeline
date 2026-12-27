@@ -81,9 +81,9 @@
 - [x] **Text / Markdown (`.txt`, `.md`):** Port deterministic Layer A Unicode stripper from `guillaumemeyer/watermarks-remover` (zero-width spaces, bidi overrides, exotic spaces, tag chars).
 - [ ] Optional upgrade: deploy a separate Python container Lambda (ECR + `exiftool` + `qpdf`) running the exact upstream `guillaumemeyer/watermarks-remover` repo for deep container scrubbing & Office files.
 
-### 10B: Visible Image Watermark Eraser (`remove-watermark` — brush mask + inpainting)
-- [x] Build interactive frontend canvas brush tool allowing users to paint over the visible watermark region on an image (adjustable brush size, undo/clear, exports binary mask PNG).
-- [x] Add a Python `arm64` Lambda **container image** (ECR) with OpenCV (`cv2.inpaint` Telea/Navier-Stokes — CPU-only, fast, zero GPU needed) triggered by S3 `watermark.json` (reading both image + mask PNG).
-  - *Alternative high-quality mode:* Plug in an optional external AI inpainting API (e.g., LaMa / Replicate / Clipdrop) behind an env flag for complex photo backgrounds.
-- [x] Update `infra/template.yaml` and `.github/workflows/deploy.yml` with `WatermarkWorkerFunction`, QEMU `arm64` build setup, and `sam deploy --resolve-image-repos`.
-- [x] Return cleaned image with `_dewatermarked.<ext>` suffix and add an explicit ownership/rights notice on `#/terms`.
+### 10B: Visible Image Watermark Eraser (`remove-watermark` — rolled back)
+- [ ] *(Rolled back: OpenCV `cv2.inpaint` quality was not satisfactory on complex images. Revisit later with an AI inpainting model/API such as LaMa.)*
+- [ ] Build interactive frontend canvas brush tool allowing users to paint over the visible watermark region on an image (adjustable brush size, undo/clear, exports binary mask PNG).
+- [ ] Add high-quality inpainting backend (e.g., LaMa / Replicate / Clipdrop API) triggered by S3 `watermark.json` (reading both image + mask PNG).
+- [ ] Update `infra/template.yaml` and `.github/workflows/deploy.yml` as needed.
+- [ ] Return cleaned image with `_dewatermarked.<ext>` suffix and add an explicit ownership/rights notice on `#/terms`.

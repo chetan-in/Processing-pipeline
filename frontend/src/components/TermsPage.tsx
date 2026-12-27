@@ -86,9 +86,8 @@ export function TermsPage({ onBack }: TermsPageProps) {
               1. Acceptable Use
             </h2>
             <p className="mt-2">
-              You may only upload PDF, text, and image files that you own or have
-              the legal right to edit — including when removing watermarks or
-              cleaning metadata. You agree not to upload malicious files,
+              You may only upload PDF and image files that you own or have the
+              legal right to process. You agree not to upload malicious files,
               attempt to abuse or circumvent file size limits (25 MB per file,
               10 files per job), or interfere with the availability of the
               service.
