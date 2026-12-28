@@ -107,6 +107,12 @@ async function handleRecord(bucket: string, rawKey: string): Promise<void> {
       const manifestObj = await s3.send(
         new GetObjectCommand({ Bucket: bucket, Key: key }),
       );
+      if ((manifestObj.ContentLength ?? 0) > 64 * 1024) {
+        throw new JobProcessingError(
+          'INVALID_MANIFEST',
+          'manifest.json exceeds the maximum allowed size.',
+        );
+      }
       const manifestRaw = await manifestObj.Body?.transformToString();
       if (!manifestRaw) {
         throw new JobProcessingError(

@@ -159,6 +159,9 @@ Resources:
   FileUtilityApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
       CorsConfiguration:
         AllowOrigins:
           - !Sub 'https://${FrontendDistribution.DomainName}'

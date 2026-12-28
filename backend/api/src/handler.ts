@@ -96,6 +96,7 @@ async function handleInitJob(
           Bucket: bucket,
           Key: key,
           ContentType: file.mimeType,
+          ContentLength: file.size,
         }),
         { expiresIn: JOB_LIMITS.PRESIGNED_PUT_EXPIRES_SECONDS },
       );
