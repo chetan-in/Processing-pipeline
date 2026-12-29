@@ -16,10 +16,10 @@ export function TermsPage({ onBack }: TermsPageProps) {
         Back to FileForge
       </button>
 
-      <div className="rounded-2xl border border-gray-200 bg-panel p-8 dark:border-white/10 dark:bg-panel-dark sm:p-10">
-        <div className="mb-8 border-b border-gray-100 pb-6 dark:border-white/10">
-          <p className="font-mono text-xs font-medium text-accent dark:text-blue-400">
-            Legal &amp; privacy
+      <div className="rounded-2xl border border-black/10 bg-white p-8 dark:border-white/12 dark:bg-[#0a0a0c] sm:p-10">
+        <div className="mb-8 border-b border-black/10 pb-6 dark:border-white/10">
+          <p className="font-mono text-xs font-medium text-muted dark:text-muted-dark">
+            // Legal &amp; privacy
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink dark:text-ink-dark sm:text-3xl">
             Terms of service &amp; privacy policy
@@ -30,49 +30,49 @@ export function TermsPage({ onBack }: TermsPageProps) {
         </div>
 
         <div className="mb-8 grid gap-4 sm:grid-cols-2">
-          <div className="flex gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-white/5 dark:bg-white/[0.03]">
-            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-accent dark:text-blue-400" />
+          <div className="flex gap-3 rounded-xl border border-black/10 bg-black/[0.02] p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <Clock className="mt-0.5 h-4 w-4 shrink-0 text-ink dark:text-white" />
             <div>
-              <h2 className="text-sm font-medium text-ink dark:text-ink-dark">
+              <h2 className="text-sm font-medium text-ink dark:text-white">
                 24-hour auto-deletion
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+              <p className="mt-1 text-xs leading-relaxed text-muted dark:text-muted-dark">
                 All uploaded inputs and processed outputs are automatically
                 expired and deleted from storage within 24 hours.
               </p>
             </div>
           </div>
-          <div className="flex gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-white/5 dark:bg-white/[0.03]">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-accent dark:text-blue-400" />
+          <div className="flex gap-3 rounded-xl border border-black/10 bg-black/[0.02] p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-ink dark:text-white" />
             <div>
-              <h2 className="text-sm font-medium text-ink dark:text-ink-dark">
+              <h2 className="text-sm font-medium text-ink dark:text-white">
                 Direct encrypted uploads
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+              <p className="mt-1 text-xs leading-relaxed text-muted dark:text-muted-dark">
                 Files transfer directly to encrypted Amazon S3 storage over
                 HTTPS using short-lived presigned URLs.
               </p>
             </div>
           </div>
-          <div className="flex gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-white/5 dark:bg-white/[0.03]">
-            <Server className="mt-0.5 h-4 w-4 shrink-0 text-accent dark:text-blue-400" />
+          <div className="flex gap-3 rounded-xl border border-black/10 bg-black/[0.02] p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <Server className="mt-0.5 h-4 w-4 shrink-0 text-ink dark:text-white" />
             <div>
-              <h2 className="text-sm font-medium text-ink dark:text-ink-dark">
+              <h2 className="text-sm font-medium text-ink dark:text-white">
                 Stateless processing
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+              <p className="mt-1 text-xs leading-relaxed text-muted dark:text-muted-dark">
                 No user accounts, no tracking databases, and ephemeral Lambda
                 cleanup after every single job completes.
               </p>
             </div>
           </div>
-          <div className="flex gap-3 rounded-xl border border-gray-100 bg-gray-50/70 p-4 dark:border-white/5 dark:bg-white/[0.03]">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent dark:text-blue-400" />
+          <div className="flex gap-3 rounded-xl border border-black/10 bg-black/[0.02] p-4 dark:border-white/10 dark:bg-white/[0.03]">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-ink dark:text-white" />
             <div>
-              <h2 className="text-sm font-medium text-ink dark:text-ink-dark">
+              <h2 className="text-sm font-medium text-ink dark:text-white">
                 No third-party sharing
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-gray-600 dark:text-gray-400">
+              <p className="mt-1 text-xs leading-relaxed text-muted dark:text-muted-dark">
                 We never inspect, sell, train models on, or share the contents
                 of your documents, text files, or images.
               </p>

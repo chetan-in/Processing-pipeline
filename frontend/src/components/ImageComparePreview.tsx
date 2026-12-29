@@ -281,20 +281,20 @@ export function ImageComparePreview({
 
         {/* Full-height dividing line (top to bottom) */}
         <div
-          className="pointer-events-none absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgba(17,24,39,0.5)]"
+          className="pointer-events-none absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgba(0,0,0,0.55)]"
           style={{ left: `${splitPercent}%` }}
         >
-          <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-accent text-white shadow-md">
+          <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-black text-white shadow-md dark:bg-white dark:text-black">
             <MoveHorizontal className="h-4 w-4" />
           </div>
         </div>
 
         {/* Labels */}
-        <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-md bg-ink/80 px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-white backdrop-blur-sm dark:bg-black/75">
+        <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-md bg-black/80 px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-white backdrop-blur-sm">
           Original · {formatBytes(originalSize)}
         </div>
 
-        <div className="pointer-events-none absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-md bg-accent/90 px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-white backdrop-blur-sm">
+        <div className="pointer-events-none absolute right-3 top-3 z-20 flex items-center gap-1.5 rounded-md bg-white/95 px-2.5 py-1 font-mono text-[11px] font-medium tabular-nums text-black backdrop-blur-sm dark:bg-white/90">
           {isGenerating ? (
             <>
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -307,7 +307,7 @@ export function ImageComparePreview({
                 <span>· {isApproximate ? '~' : ''}{formatBytes(compressedSize)}</span>
               )}
               {savingsPct !== null && savingsPct > 0 && (
-                <span className="rounded bg-white/20 px-1 text-[10px]">
+                <span className="rounded bg-black/10 px-1 text-[10px]">
                   -{savingsPct}%
                 </span>
               )}

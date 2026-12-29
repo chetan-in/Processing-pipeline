@@ -1,32 +1,38 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FileForge — Serverless PDF, Image &amp; Metadata Utility</title>
+    <title>FileForge — Serverless PDF, Image &amp; Metadata Infrastructure</title>
     <meta
       name="description"
       content="Merge, recover, protect, and unlock PDFs, convert and compress images, and strip hidden metadata or Unicode watermarks via direct encrypted uploads with 24-hour auto-deletion."
     />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Crect width='24' height='24' rx='6' fill='%23000'/%3E%3Cg transform='rotate(-22 12 12)'%3E%3Crect x='6' y='5' width='4' height='14' rx='2' fill='white'/%3E%3Crect x='14' y='5' width='4' height='14' rx='2' fill='%239a9a9a'/%3E%3C/g%3E%3C/svg%3E"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('fileforge-theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (!saved && prefersDark)) {
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
             document.documentElement.classList.add('dark');
           }
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-surface text-ink antialiased transition-colors duration-200 selection:bg-blue-100 selection:text-blue-900 dark:bg-surface-dark dark:text-ink-dark dark:selection:bg-blue-900/60 dark:selection:text-blue-100">
+  <body class="bg-surface text-ink antialiased transition-colors duration-200 selection:bg-black/15 selection:text-black dark:bg-surface-dark dark:text-ink-dark dark:selection:bg-white/20 dark:selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

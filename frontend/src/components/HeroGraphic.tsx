@@ -64,31 +64,31 @@ export function HeroGraphic({ operation }: HeroGraphicProps) {
 
   return (
     <div
-      className="mx-auto inline-flex flex-wrap items-center justify-center gap-3 rounded-xl border border-gray-200 bg-panel px-4 py-2.5 text-xs transition-colors dark:border-white/10 dark:bg-panel-dark"
+      className="inline-flex flex-wrap items-center justify-center gap-3 rounded-[7px] border border-black/10 bg-white px-3.5 py-2 text-xs transition-colors dark:border-white/12 dark:bg-[#0a0a0c]"
       aria-hidden="true"
     >
-      <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-gray-500 dark:text-gray-400">
+      <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-muted dark:text-muted-dark">
         {operation === 'merge-pdf' ||
         operation === 'recover-pdf' ||
         operation === 'protect-pdf' ||
         operation === 'unlock-pdf' ? (
-          <FileText className="h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
+          <FileText className="h-3.5 w-3.5 opacity-70" />
         ) : (
-          <Icon className="h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
+          <Icon className="h-3.5 w-3.5 opacity-70" />
         )}
         {info.leftLabel}
       </span>
 
-      <ArrowRight className="h-3.5 w-3.5 text-gray-300 dark:text-gray-600" />
+      <ArrowRight className="h-3.5 w-3.5 text-black/25 dark:text-white/25" />
 
-      <span className="inline-flex items-center gap-1.5 font-mono font-medium tabular-nums text-ink dark:text-ink-dark">
-        <Icon className="h-3.5 w-3.5 text-accent dark:text-blue-400" />
+      <span className="inline-flex items-center gap-1.5 font-mono font-medium tabular-nums text-ink dark:text-white">
+        <Icon className="h-3.5 w-3.5" />
         {info.rightLabel}
       </span>
 
-      <span className="hidden h-3 w-px bg-gray-200 dark:bg-white/10 sm:inline-block" />
+      <span className="hidden h-3 w-px bg-black/10 dark:bg-white/15 sm:inline-block" />
 
-      <span className="font-mono text-[11px] text-gray-500 dark:text-gray-400">
+      <span className="font-mono text-[11px] text-muted dark:text-muted-dark">
         {info.badge}
       </span>
     </div>
