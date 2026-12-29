@@ -475,9 +475,6 @@ export default function App() {
         className="hidden items-center justify-self-center gap-2 md:flex"
       >
         <button type="button" onClick={scrollToWorkspace} className="nav-pill">
-          Tools
-        </button>
-        <button type="button" onClick={scrollToWorkspace} className="nav-pill">
           Workspace
         </button>
         <button
@@ -538,7 +535,7 @@ export default function App() {
           onClick={scrollToWorkspace}
           className="nav-pill h-12 w-full text-base"
         >
-          Tools &amp; Workspace
+          Workspace
         </button>
         <button
           type="button"
