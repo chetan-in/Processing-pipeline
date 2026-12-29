@@ -486,7 +486,7 @@ export default function App() {
         </button>
       </nav>
 
-      {/* Right: Theme switch + primary CTA */}
+      {/* Right: Theme switch & mobile menu */}
       <div className="flex items-center justify-self-end gap-2">
         <button
           type="button"
@@ -629,14 +629,13 @@ export default function App() {
             className="appear-soft mt-4 max-w-[490px] text-[15.5px] leading-[1.55] tracking-[-0.015em] text-muted dark:text-muted-dark md:text-[16.5px]"
           >
             Merge, repair, protect, and unlock PDFs, compress images, and strip
-            hidden metadata — uploaded directly to AES-256 storage and
-            auto-deleted in 24 hours.
+            hidden metadata directly in your browser.
           </p>
 
           {/* Actions */}
           <div
             style={{ '--d': '0.78s' } as React.CSSProperties}
-            className="appear-soft mt-7 flex w-full flex-col items-center justify-center gap-2.5 sm:w-auto sm:flex-row"
+            className="appear-soft mt-7 flex w-full flex-col items-center justify-center sm:w-auto sm:flex-row"
           >
             <button
               type="button"
@@ -646,20 +645,13 @@ export default function App() {
               Open workspace
               <ArrowRight className="h-4 w-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => navigateTo('terms')}
-              className="btn-ghost-wave h-[44px] w-full px-6 text-[14px] sm:w-auto"
-            >
-              How privacy works
-            </button>
           </div>
         </div>
 
-        {/* Bottom 3-stat strip */}
+        {/* Bottom 2-stat strip (aligned with header & footer max-w-[1440px] md:px-10) */}
         <div
           style={{ '--d': '0.92s' } as React.CSSProperties}
-          className="appear-soft relative z-10 mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-4 px-6 pb-8 text-[13.5px] tracking-[-0.015em] text-ink/80 dark:text-[#d8d8d8] md:flex-row md:px-14 md:pb-10"
+          className="appear-soft relative z-10 mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 px-5 pb-8 text-[13.5px] tracking-[-0.015em] text-ink/80 dark:text-[#d8d8d8] md:flex-row md:px-10 md:pb-10"
         >
           <div className="inline-flex items-center gap-3">
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/15 bg-white/80 dark:border-white/20 dark:bg-white/10">
@@ -694,7 +686,9 @@ export default function App() {
               Choose a tool and drop your files
             </h2>
           </div>
-          <HeroGraphic operation={operation} />
+          <div className="shrink-0">
+            <HeroGraphic operation={operation} />
+          </div>
         </div>
 
         {/* Tool Selector */}
@@ -711,7 +705,7 @@ export default function App() {
                 type="button"
                 onClick={() => handleSelectTool(tool.id)}
                 disabled={isBusy}
-                className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/30 dark:focus-visible:ring-white/40 ${
+                className={`flex h-full items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/30 dark:focus-visible:ring-white/40 ${
                   active
                     ? 'border-black bg-black/[0.04] dark:border-white/55 dark:bg-white/[0.09]'
                     : 'border-black/10 bg-white hover:border-black/25 dark:border-white/10 dark:bg-[#0a0a0c] dark:hover:border-white/25 dark:hover:bg-white/[0.04]'
