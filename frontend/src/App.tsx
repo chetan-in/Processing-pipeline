@@ -670,13 +670,6 @@ export default function App() {
 
           <div className="inline-flex items-center gap-3">
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/15 bg-white/80 dark:border-white/20 dark:bg-white/10">
-              <Download className="h-3.5 w-3.5" />
-            </span>
-            <span className="tabular-nums">25 MB per file · up to 10 per job</span>
-          </div>
-
-          <div className="inline-flex items-center gap-3">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/15 bg-white/80 dark:border-white/20 dark:bg-white/10">
               <ShieldCheck className="h-3.5 w-3.5" />
             </span>
             <span className="tabular-nums">24h auto-deletion · AES-256 S3</span>
