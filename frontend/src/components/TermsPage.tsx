@@ -49,8 +49,8 @@ export function TermsPage({ onBack }: TermsPageProps) {
                 Direct encrypted uploads
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-muted dark:text-muted-dark">
-                Files transfer directly to encrypted Amazon S3 storage over
-                HTTPS using short-lived presigned URLs.
+                Files are uploaded directly over encrypted HTTPS connections
+                using temporary, single-purpose links.
               </p>
             </div>
           </div>
@@ -61,8 +61,8 @@ export function TermsPage({ onBack }: TermsPageProps) {
                 Stateless processing
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-muted dark:text-muted-dark">
-                No user accounts, no tracking databases, and ephemeral Lambda
-                cleanup after every single job completes.
+                No user accounts, no tracking databases, and temporary working
+                files are cleared after every job completes.
               </p>
             </div>
           </div>
@@ -88,9 +88,8 @@ export function TermsPage({ onBack }: TermsPageProps) {
             <p className="mt-2">
               You may only upload PDF, text, and image files that you own or have
               the legal right to process. You agree not to upload malicious
-              files, attempt to abuse or circumvent file size limits (25 MB per
-              file, 10 files per job), or interfere with the availability of the
-              service.
+              files, attempt to abuse or circumvent service limits, or interfere
+              with the availability of the service.
             </p>
           </section>
 
@@ -99,14 +98,12 @@ export function TermsPage({ onBack }: TermsPageProps) {
               2. Data handling &amp; retention
             </h2>
             <p className="mt-2">
-              When you run a job, FileForge generates a random job identifier
-              and short-lived presigned URLs (10 minutes for uploads, 15 minutes
-              for downloads). Input files and generated outputs are stored
-              temporarily under isolated job prefixes in Amazon S3 (ap-south-1
-              region) with server-side encryption (AES-256). Passwords used for
-              PDF encryption or decryption are handled only in memory during job
-              execution and never logged. An automated lifecycle policy
-              permanently deletes all files after 24 hours.
+              When you run a job, FileForge uses short-lived upload and download
+              links. Input files and generated outputs are kept temporarily in
+              isolated, encrypted storage (AES-256) and are automatically and
+              permanently deleted within 24 hours. Passwords used for PDF
+              encryption or decryption are handled only in memory during
+              processing and are never stored or logged.
             </p>
           </section>
 
@@ -116,11 +113,10 @@ export function TermsPage({ onBack }: TermsPageProps) {
             </h2>
             <p className="mt-2">
               FileForge does not require accounts and does not use advertising
-              cookies or cross-site trackers. Your light/dark theme choice is
-              stored locally in your browser via <code className="font-mono text-xs">localStorage</code>.
-              Standard infrastructure logs (such as request timestamps and error
-              codes) may be retained temporarily by AWS for reliability and
-              troubleshooting.
+              cookies or cross-site trackers. Your light/dark theme preference
+              is saved locally in your browser. Standard operational logs (such
+              as request timestamps and error codes) may be retained temporarily
+              for reliability and troubleshooting.
             </p>
           </section>
 
