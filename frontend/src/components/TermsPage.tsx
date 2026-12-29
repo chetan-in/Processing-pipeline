@@ -19,7 +19,7 @@ export function TermsPage({ onBack }: TermsPageProps) {
       <div className="rounded-2xl border border-black/10 bg-white p-8 dark:border-white/12 dark:bg-[#0a0a0c] sm:p-10">
         <div className="mb-8 border-b border-black/10 pb-6 dark:border-white/10">
           <p className="font-mono text-xs font-medium text-muted dark:text-muted-dark">
-            // Legal &amp; privacy
+            Legal &amp; privacy
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-ink dark:text-ink-dark sm:text-3xl">
             Terms of service &amp; privacy policy

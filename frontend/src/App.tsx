@@ -457,8 +457,7 @@ export default function App() {
       <button
         type="button"
         onClick={() => navigateTo('app')}
-        style={{ '--d': '0.06s' } as React.CSSProperties}
-        className="appear-scale inline-flex items-center gap-2 justify-self-start rounded-md text-[15.5px] tracking-[-0.03em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/30 dark:text-white dark:focus-visible:ring-white/40"
+        className="inline-flex items-center gap-2 justify-self-start rounded-md text-[15.5px] tracking-[-0.03em] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/30 dark:text-white dark:focus-visible:ring-white/40"
       >
         <BrandMark />
         <span>
@@ -534,7 +533,7 @@ export default function App() {
           onClick={() => navigateTo('terms')}
           className="nav-pill h-12 w-full text-base"
         >
-          Privacy &amp; Terms
+          Privacy &amp; terms
         </button>
       </div>
     </div>
@@ -542,8 +541,7 @@ export default function App() {
 
   if (route === 'terms') {
     return (
-      <div className="relative flex min-h-screen flex-col bg-surface text-ink transition-colors dark:bg-black dark:text-white">
-        <div className="grain-overlay" aria-hidden="true" />
+      <div className="relative flex min-h-screen flex-col bg-surface text-ink transition-colors dark:bg-surface-dark dark:text-ink-dark">
         {Header}
         {MobileMenu}
         <main className="relative z-10 flex-1">
@@ -554,19 +552,16 @@ export default function App() {
   }
 
   return (
-    <div className="relative min-h-screen bg-surface text-ink transition-colors dark:bg-black dark:text-white">
-      <div className="grain-overlay" aria-hidden="true" />
+    <div className="relative min-h-screen bg-surface text-ink transition-colors dark:bg-surface-dark dark:text-ink-dark">
       {MobileMenu}
 
-      {/* =================================================================== */}
-      {/* HERO (Agent Wave single-frame cinematic composition)                */}
-      {/* =================================================================== */}
-      <section className="relative flex min-h-[90svh] flex-col justify-between overflow-hidden">
+      {/* Hero */}
+      <section className="relative flex min-h-[84svh] flex-col justify-between overflow-hidden">
         {/* Ambient wave video background */}
         <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
           <video
             className={`hero-video h-full w-full object-cover transition-opacity duration-700 ${
-              isDark ? 'opacity-90' : 'opacity-20 invert'
+              isDark ? 'opacity-65' : 'opacity-15 invert'
             }`}
             autoPlay
             loop
@@ -577,67 +572,28 @@ export default function App() {
           >
             <source src={HERO_VIDEO_URL} type="video/mp4" />
           </video>
-          {/* Scrim fading seamlessly into surface color */}
-          <div className="absolute inset-0 bg-gradient-to-b from-surface/50 via-transparent to-surface dark:from-black/30 dark:via-transparent dark:to-black" />
+          <div className="absolute inset-0 bg-gradient-to-b from-surface/60 via-surface/10 to-surface dark:from-surface-dark/50 dark:via-transparent dark:to-surface-dark" />
         </div>
 
         {Header}
 
-        {/* Bottom-centered hero copy */}
-        <div className="relative z-10 mx-auto flex w-full max-w-[900px] flex-1 flex-col items-center justify-end px-5 pb-12 pt-20 text-center md:pb-16">
-          {/* Badge */}
-          <div
-            style={{ '--d': '0.16s' } as React.CSSProperties}
-            className="appear-soft mb-5 inline-flex items-center gap-2 rounded-[5px] border border-black/10 bg-white/80 px-3.5 py-2 text-[12.5px] tracking-[-0.01em] text-ink backdrop-blur-md dark:border-white/10 dark:bg-gradient-to-r dark:from-[#404040]/80 dark:via-[#1e1e1e]/90 dark:to-[#0a0a0a]/95 dark:text-[#f2f2f2]"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-              className="opacity-80"
-            >
-              <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z" />
-            </svg>
-            Serverless File Infrastructure
-          </div>
-
-          {/* Two-line masked H1 with Instrument Serif italic accent */}
-          <h1 className="flex flex-col items-center text-[clamp(34px,5.2vw,64px)] font-medium leading-[1.08] tracking-[-0.045em] text-ink dark:text-white">
-            <span className="headline-line">
-              <span
-                style={{ '--d': '0.3s' } as React.CSSProperties}
-                className="appear-mask inline-block"
-              >
-                Process <em className="hero-em">every file</em> without
-              </span>
-            </span>
-            <span className="headline-line">
-              <span
-                style={{ '--d': '0.46s' } as React.CSSProperties}
-                className="appear-mask inline-block"
-              >
-                sacrificing your privacy.
-              </span>
-            </span>
-          </h1>
-
-          {/* Lede */}
-          <p
-            style={{ '--d': '0.62s' } as React.CSSProperties}
-            className="appear-soft mt-4 max-w-[490px] text-[15.5px] leading-[1.55] tracking-[-0.015em] text-muted dark:text-muted-dark md:text-[16.5px]"
-          >
-            Merge, repair, protect, and unlock PDFs, compress images, and strip
-            hidden metadata — uploaded directly to AES-256 storage and
-            auto-deleted in 24 hours.
+        {/* Hero copy */}
+        <div className="animate-fade-in-up relative z-10 mx-auto flex w-full max-w-[820px] flex-1 flex-col items-center justify-end px-5 pb-12 pt-16 text-center md:pb-16">
+          <p className="mb-4 font-mono text-xs text-muted dark:text-muted-dark">
+            Serverless file infrastructure
           </p>
 
-          {/* Actions */}
-          <div
-            style={{ '--d': '0.78s' } as React.CSSProperties}
-            className="appear-soft mt-7 flex w-full flex-col items-center justify-center gap-2.5 sm:w-auto sm:flex-row"
-          >
+          <h1 className="text-[clamp(32px,5vw,56px)] font-medium leading-[1.08] tracking-[-0.04em] text-ink dark:text-white">
+            Process files without storing them
+          </h1>
+
+          <p className="mt-4 max-w-[520px] text-[15.5px] leading-[1.6] tracking-[-0.01em] text-muted dark:text-muted-dark">
+            Merge, repair, protect, and unlock PDFs, compress images, and strip
+            hidden metadata. Everything uploads directly to AES-256 storage and
+            expires after 24 hours.
+          </p>
+
+          <div className="mt-7 flex w-full flex-col items-center justify-center gap-2.5 sm:w-auto sm:flex-row">
             <button
               type="button"
               onClick={scrollToWorkspace}
@@ -656,11 +612,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* Bottom 3-stat strip */}
-        <div
-          style={{ '--d': '0.92s' } as React.CSSProperties}
-          className="appear-soft relative z-10 mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-4 px-6 pb-8 text-[13.5px] tracking-[-0.015em] text-ink/80 dark:text-[#d8d8d8] md:flex-row md:px-14 md:pb-10"
-        >
+        {/* Bottom strip */}
+        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-4 px-6 pb-8 text-[13.5px] tracking-[-0.01em] text-ink/75 dark:text-white/75 md:flex-row md:px-10 md:pb-10">
           <div className="inline-flex items-center gap-3">
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/15 bg-white/80 dark:border-white/20 dark:bg-white/10">
               <Layers className="h-3.5 w-3.5" />
@@ -677,18 +630,15 @@ export default function App() {
         </div>
       </section>
 
-      {/* =================================================================== */}
-      {/* INTERACTIVE WORKSPACE                                               */}
-      {/* =================================================================== */}
       <main
         id="workspace"
         ref={workspaceRef}
-        className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-20 pt-16 sm:px-6 md:pt-24"
+        className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-20 pt-12 sm:px-6 md:pt-16"
       >
         <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="font-mono text-[11px] text-muted dark:text-muted-dark">
-              // Workspace
+            <p className="font-mono text-xs text-muted dark:text-muted-dark">
+              Workspace
             </p>
             <h2 className="mt-1.5 text-2xl font-medium tracking-[-0.03em] text-ink dark:text-white sm:text-3xl">
               Choose a tool and drop your files
@@ -758,7 +708,7 @@ export default function App() {
                 fileInputRef.current?.click();
               }
             }}
-            className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-12 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/30 dark:focus-visible:ring-white/40 ${
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-10 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/30 dark:focus-visible:ring-white/40 ${
               isDraggingOver
                 ? 'border-black bg-black/[0.04] dark:border-white/60 dark:bg-white/[0.06]'
                 : 'border-black/20 bg-black/[0.015] hover:border-black/35 hover:bg-black/[0.03] dark:border-white/20 dark:bg-white/[0.02] dark:hover:border-white/35 dark:hover:bg-white/[0.04]'

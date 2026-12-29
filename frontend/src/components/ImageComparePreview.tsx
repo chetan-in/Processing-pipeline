@@ -281,7 +281,7 @@ export function ImageComparePreview({
 
         {/* Full-height dividing line (top to bottom) */}
         <div
-          className="pointer-events-none absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 bg-white shadow-[0_0_8px_rgba(0,0,0,0.55)]"
+          className="pointer-events-none absolute inset-y-0 z-10 w-0.5 -translate-x-1/2 bg-white shadow-sm"
           style={{ left: `${splitPercent}%` }}
         >
           <div className="absolute left-1/2 top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white bg-black text-white shadow-md dark:bg-white dark:text-black">
