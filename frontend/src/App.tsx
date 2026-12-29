@@ -500,14 +500,6 @@ export default function App() {
 
         <button
           type="button"
-          onClick={scrollToWorkspace}
-          className="btn-solid-wave hidden h-9 px-4 text-[13.5px] sm:inline-flex"
-        >
-          Launch tool
-        </button>
-
-        <button
-          type="button"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((prev) => !prev)}
@@ -543,13 +535,6 @@ export default function App() {
           className="nav-pill h-12 w-full text-base"
         >
           Privacy &amp; Terms
-        </button>
-        <button
-          type="button"
-          onClick={scrollToWorkspace}
-          className="btn-solid-wave mt-2 h-12 w-full text-base"
-        >
-          Launch tool
         </button>
       </div>
     </div>
