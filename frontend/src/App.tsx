@@ -600,7 +600,7 @@ export default function App() {
             >
               <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z" />
             </svg>
-            Serverless File Infrastructure
+            Private File Toolkit
           </div>
 
           {/* Two-line masked H1 with Instrument Serif italic accent */}
@@ -664,7 +664,7 @@ export default function App() {
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-black/15 bg-white/80 dark:border-white/20 dark:bg-white/10">
               <ShieldCheck className="h-3.5 w-3.5" />
             </span>
-            <span className="tabular-nums">24h auto-deletion · AES-256 S3</span>
+            <span className="tabular-nums">24h auto-deletion · AES-256 encrypted</span>
           </div>
         </div>
       </section>
@@ -1065,7 +1065,7 @@ export default function App() {
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   {phase === 'initializing' && 'Preparing secure upload…'}
                   {phase === 'uploading' &&
-                    `Uploading files directly to S3 (${uploadProgress}%)…`}
+                    `Uploading files securely (${uploadProgress}%)…`}
                   {phase === 'starting' && 'Starting worker job…'}
                   {phase === 'processing' && 'Processing your files…'}
                 </span>
@@ -1181,7 +1181,7 @@ export default function App() {
       {/* Footer */}
       <footer className="relative z-10 border-t border-black/10 dark:border-white/10">
         <div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-3 px-6 py-6 text-xs text-muted dark:text-muted-dark sm:flex-row md:px-10">
-          <p>FileForge · Serverless on AWS Lambda &amp; S3 (ap-south-1)</p>
+          <p>FileForge · Private, stateless file processing</p>
           <button
             type="button"
             onClick={() => navigateTo('terms')}
